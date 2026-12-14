@@ -2,7 +2,24 @@
 const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const { PHASES, PLANS, IMAGES, exercises, trafficLight, todaysPlan, finishSession, replay, gripDue, steps, dose, GAMES_TO_WIN_SET } = require('./logic.js');
+const {
+  PHASES,
+  PLANS,
+  PLAN_SOURCES,
+  IMAGES,
+  exercises,
+  trafficLight,
+  todaysPlan,
+  finishSession,
+  replay,
+  gripDue,
+  latestWeights,
+  steps,
+  dose,
+  escapeHtml,
+  buildReportHtml,
+  GAMES_TO_WIN_SET,
+} = require('./logic.js');
 
 describe('trafficLight', () => {
   it('maps morning stiffness to green, amber, and red', () => {
@@ -100,6 +117,60 @@ describe('exercises and todaysPlan', () => {
     assert.ok(exercises(3, 'lateral', 'thumb').some(e => e.name === 'Pinch hold with a book'));
     assert.ok(exercises(4, 'lateral', 'thumb').some(e => e.kind === 'Activity'));
   });
+
+  it('follows shoulder plan rules (scapular setting first, no passive stretch, variant mode override)', () => {
+    const S = PLANS.shoulder;
+    assert.equal(S.length, 4);
+    for (let i = 0; i < S.length; i++) {
+      assert.equal(todaysPlan(i, 'red', undefined, 'shoulder')[0].name, 'Scapular setting & upward shrug');
+      assert.ok(
+        exercises(i, 'lateral', 'shoulder').every(e => e.kind !== 'Stretch'),
+        'shoulder plan avoids passive capsule stretching',
+      );
+    }
+
+    const dbEr = todaysPlan(1, 'green', 'lateral', 'shoulder', { 'shoulder-er': 'dumbbell' }).find(e => e.id === 'shoulder-er');
+    assert.equal(dbEr.variant, 'dumbbell');
+    assert.equal(dbEr.img, 'shoulder-sidelying-er.jpg');
+
+    const wallPush = todaysPlan(2, 'green', 'lateral', 'shoulder', { 'closed-chain-stability': 'wall' }).find(e => e.id === 'closed-chain-stability');
+    assert.equal(wallPush.variant, 'wall');
+    assert.equal(wallPush.mode, 'tempo');
+    assert.equal(wallPush.img, 'shoulder-pushup-plus.jpg');
+
+    const wallBall = todaysPlan(2, 'green', 'lateral', 'shoulder', { 'closed-chain-stability': 'ball' }).find(e => e.id === 'closed-chain-stability');
+    assert.equal(wallBall.variant, 'ball');
+    assert.equal(wallBall.mode, 'hold');
+    assert.equal(wallBall.move, true);
+    assert.equal(wallBall.img, 'shoulder-wall-ball.jpg');
+    assert.equal(dose(wallBall), '3 × 30 s');
+    assert.equal(steps(wallBall)[0].label, 'Set 1/3 · Move');
+  });
+
+  it('has short stage names and exercise ids on every plan', () => {
+    for (const [plan, phases] of Object.entries(PLANS)) {
+      for (const stage of phases) {
+        assert.ok(typeof stage.short === 'string' && stage.short.length > 0, `${plan}:${stage.name} missing short`);
+        for (const ex of stage.exercises) {
+          assert.ok(typeof ex.id === 'string' && ex.id.length > 0, `${plan}:${stage.name}:${ex.name} missing id`);
+        }
+      }
+    }
+  });
+});
+
+describe('PLAN_SOURCES', () => {
+  it('provides at least 3 PubMed-linked sources per plan', () => {
+    for (const plan of Object.keys(PLANS)) {
+      const sources = PLAN_SOURCES[plan];
+      assert.ok(Array.isArray(sources) && sources.length >= 3, `${plan} should have >= 3 sources`);
+      for (const s of sources) {
+        assert.match(s.url, /^https:\/\/pubmed\.ncbi\.nlm\.nih\.gov\//);
+        assert.match(s.pmid, /^\d+$/);
+        assert.ok(s.citation && s.summary);
+      }
+    }
+  });
 });
 
 describe('finishSession and replay', () => {
@@ -113,6 +184,7 @@ describe('finishSession and replay', () => {
     }
     assert.deepEqual([s.phase, s.games], [1, 0]);
     assert.equal(s.log.at(-1).setWon, true);
+    assert.equal(s.log.at(-1).phase, 0);
     assert.equal(entries.at(-1).setWon, undefined, 'caller entry should not be mutated');
   });
 
@@ -141,7 +213,7 @@ describe('finishSession and replay', () => {
     assert.equal(t.log.at(-1).setWon, undefined);
   });
 
-  it('rebuilds stage and good days when redoing today', () => {
+  it('rebuilds stage and good days when redoing today and preserves weights/notes', () => {
     let s = { phase: 0, games: 0, log: [] };
     for (let i = 0; i < GAMES_TO_WIN_SET; i++) s = finishSession(s, { light: 'green', results: [0, 0, 0] });
     assert.deepEqual([s.phase, s.games], [1, 0]);
@@ -149,19 +221,27 @@ describe('finishSession and replay', () => {
     const undoneStageUp = replay(s, s.log.slice(0, -1));
     assert.deepEqual([undoneStageUp.phase, undoneStageUp.games, undoneStageUp.log.length], [0, GAMES_TO_WIN_SET - 1, GAMES_TO_WIN_SET - 1]);
 
-    s = finishSession(s, { light: 'green', results: [0, 0, 0] });
+    s = finishSession(s, { light: 'green', results: [0, 0, 0], weights: { 'eccentric-wrist': '1.5 kg' }, notes: 'Felt smooth' });
     s = finishSession(s, { light: 'green', results: [0, 2, 0] });
     const undoneFlare = replay(s, s.log.slice(0, -1));
     assert.deepEqual([undoneFlare.phase, undoneFlare.games, undoneFlare.log.length], [1, 1, s.log.length - 1]);
+    assert.equal(undoneFlare.log.at(-1).phase, 1);
+    assert.deepEqual(undoneFlare.log.at(-1).weights, { 'eccentric-wrist': '1.5 kg' });
+    assert.equal(undoneFlare.log.at(-1).notes, 'Felt smooth');
   });
 });
 
-describe('gripDue', () => {
+describe('gripDue and latestWeights', () => {
   it('asks on the first session and then every 7 days', () => {
     assert.equal(gripDue([], '2026-01-01'), true);
     const gripLog = [{ date: '2026-01-01', grip: 4 }, { date: '2026-01-03' }];
     assert.equal(gripDue(gripLog, '2026-01-07'), false);
     assert.equal(gripDue(gripLog, '2026-01-08'), true);
+  });
+
+  it('returns the latest non-empty weight per exercise id', () => {
+    const log = [{ weights: { 'eccentric-wrist': '1 kg', 'band-row': 'yellow' } }, { weights: { 'eccentric-wrist': '', 'band-row': 'red' } }, { weights: { 'eccentric-wrist': '1.5 kg' } }];
+    assert.deepEqual(latestWeights(log), { 'eccentric-wrist': '1.5 kg', 'band-row': 'red' });
   });
 });
 
@@ -188,8 +268,40 @@ describe('steps and dose', () => {
   });
 });
 
+describe('buildReportHtml and escapeHtml', () => {
+  it('escapes HTML special characters', () => {
+    assert.equal(escapeHtml('<script>alert("x")</script> & \'y\''), '&lt;script&gt;alert(&quot;x&quot;)&lt;/script&gt; &amp; &#39;y&#39;');
+  });
+
+  it('builds a printable physio report with charts, sources, and escaped user input', () => {
+    const elbowState = {
+      phase: 1,
+      games: 2,
+      side: 'lateral',
+      log: [
+        { date: '2026-11-20', light: 'green', stiffness: 2, grip: 6, phase: 0, results: [0, 0, 0], weights: { 'eccentric-wrist': '1 kg' }, notes: 'OK' },
+        { date: '2026-11-27', light: 'green', stiffness: 1, grip: 7, phase: 1, results: [0, 0, 0], weights: { 'eccentric-wrist': '<1.5 kg>' }, notes: '<script>xss</script>' },
+      ],
+    };
+    const elbowHtml = buildReportHtml(elbowState, 'elbow', '2026-11-27');
+    assert.match(elbowHtml, /Elbow Rehab Progress Report/);
+    assert.match(elbowHtml, /Weekly Pain-Free Grip/);
+    assert.match(elbowHtml, /<svg/);
+    assert.match(elbowHtml, /PMID 26381484/);
+    assert.match(elbowHtml, /&lt;script&gt;xss&lt;\/script&gt;/);
+    assert.match(elbowHtml, /&lt;1\.5 kg&gt;/);
+    assert.doesNotMatch(elbowHtml, /<script>xss<\/script>/);
+    assert.match(elbowHtml, /not medical advice/i);
+
+    const shoulderHtml = buildReportHtml({ phase: 0, games: 1, log: [{ date: '2026-11-27', light: 'green', stiffness: 2, phase: 0, results: [0, 0, 0] }] }, 'shoulder', '2026-11-27');
+    assert.match(shoulderHtml, /Shoulder Rehab Progress Report/);
+    assert.doesNotMatch(shoulderHtml, /Weekly Pain-Free Grip/);
+    assert.match(shoulderHtml, /PMID 29048942/);
+  });
+});
+
 describe('assets and index.html', () => {
-  it('has an existing file and credit for every referenced image, and no unused credits', () => {
+  it('has a strict 1-to-1 match between img/ files, IMAGES credits, and plan references', () => {
     const used = new Set();
     const check = img => {
       if (!img) return;
@@ -212,6 +324,8 @@ describe('assets and index.html', () => {
       }
     }
     for (const img of Object.keys(IMAGES)) assert.ok(used.has(img), `unused IMAGES credit: ${img}`);
+    const files = fs.readdirSync(`${__dirname}/img`).filter(f => /\.(jpg|jpeg|png|webp)$/i.test(f));
+    for (const f of files) assert.ok(IMAGES[f], `uncredited image file in img/: ${f}`);
   });
 
   it('parses the inline script and keeps the medical disclaimer', () => {

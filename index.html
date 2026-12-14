@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@600;800&family=Atkinson+Hyperlegible:wght@400;700&display=swap">
 <style>
-/* Layout: one narrow column, hard-court blue scoreboard on top, one card per screen below. */
+/* Layout: one narrow column on mobile, 2-column workspace on desktop, hard-court blue scoreboard on top. */
 :root {
   --court: #1d4f7a;
   --court-ink: #f4f7f2;
@@ -52,9 +52,13 @@ p { margin: 0; }
 /* Scoreboard */
 .board { background: var(--court); color: var(--court-ink); padding: 16px; border-radius: 14px; display: grid; gap: 12px; }
 .board .label { color: color-mix(in srgb, var(--court-ink) 70%, transparent); }
-.board-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.board-nav { display: grid; gap: 10px; }
+.board-main { display: grid; gap: 12px; }
+.board-summary { display: contents; }
+.board-summary .board-top:last-child { order: 2; }
+.board-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
 .board h1 { font-size: 1.6rem; }
-.sets { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.sets { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 6px; order: 1; }
 .set { border: 2px solid color-mix(in srgb, var(--court-ink) 45%, transparent); border-radius: 6px; padding: 6px 4px; text-align: center;
   font: 800 1.5rem/1 var(--display); font-variant-numeric: tabular-nums; }
 .set small { display: block; font: 700 .55rem/1.2 var(--body); letter-spacing: .04em; text-transform: uppercase; opacity: .75; margin-top: 4px; }
@@ -64,14 +68,28 @@ p { margin: 0; }
 .ball { width: 18px; height: 18px; border-radius: 50%; border: 2px solid color-mix(in srgb, var(--court-ink) 45%, transparent); }
 .ball.on { background: var(--ball); border-color: var(--ball); }
 
+/* Layout */
+.workspace, .col-primary, .col-side { display: grid; gap: 16px; }
+.ex-body, .ex-inputs { display: grid; gap: 14px; }
+.ex-instructions, .card-actions { display: grid; gap: 10px; }
+.ex-inputs:not(:has(> :not([hidden]))) { display: none; }
+
 /* Cards */
 .card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 20px 16px; display: grid; gap: 14px; }
-button, select { font: 700 1rem var(--body); border-radius: 10px; border: 2px solid var(--line); background: var(--surface); color: var(--fg); padding: 14px 16px; cursor: pointer; min-height: 52px; }
+button, select, input[type="text"] { font: 700 1rem var(--body); border-radius: 10px; border: 2px solid var(--line); background: var(--surface); color: var(--fg); padding: 12px 14px; }
+button, select { cursor: pointer; min-height: 52px; }
+input[type="text"] { font-weight: 400; width: 100%; }
 button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid var(--ball); outline-offset: 2px; }
 button.primary { background: var(--fg); color: var(--bg); border-color: var(--fg); }
 button.small { min-height: 40px; padding: 8px 12px; font-size: .9rem; }
 .row { display: flex; gap: 8px; flex-wrap: wrap; }
 .row > button { flex: 1 1 8rem; }
+@media (hover: hover) {
+  button:not(:disabled):hover { border-color: var(--muted); }
+  button.primary:not(:disabled):hover { opacity: .9; }
+  .plans a:hover { background: color-mix(in srgb, var(--court-ink) 14%, transparent); }
+  .plans a[aria-current]:hover { background: var(--court-ink); }
+}
 
 /* Morning check */
 .stiff { display: grid; gap: 8px; }
@@ -120,190 +138,333 @@ input[type=range] { width: 100%; accent-color: var(--court); height: 36px; }
 /* Demo */
 .more { color: var(--fg); font-weight: 700; font-size: .9rem; }
 
-/* History */
+/* History & Sources */
+.spark-row { display: grid; gap: 10px; }
 .history { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
-.history li { display: grid; grid-template-columns: 14px 5rem 1fr auto; gap: 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); font-size: .92rem; }
-.history .dot { width: 12px; height: 12px; border-radius: 50%; }
+.history li { display: grid; grid-template-columns: 14px 5rem 1fr auto; gap: 10px; align-items: start; padding: 8px 0; border-top: 1px solid var(--line); font-size: .92rem; }
+.history .dot { width: 12px; height: 12px; border-radius: 50%; margin-top: 4px; }
 .dot.green { background: var(--green); } .dot.amber { background: var(--amber); } .dot.red { background: var(--red); }
 .history .when { font-variant-numeric: tabular-nums; color: var(--muted); }
 .history .res { color: var(--muted); text-align: right; }
+.sub { display: block; color: var(--muted); font-size: .8rem; }
 .empty { color: var(--muted); }
 .note { color: var(--muted); font-size: .85rem; }
 .how summary { font-weight: 700; cursor: pointer; }
 .how p, .how ul { margin: 0; }
 .how ul { padding-left: 1.2rem; display: grid; gap: 6px; }
 .how .history { padding-left: 0; }
-/* Two plans in one app: [data-plan] on <html> hides the other plan's parts. */
-[data-plan="thumb"] .elbow-only, [data-plan="elbow"] .thumb-only { display: none !important; }
-.plans { display: flex; gap: 6px; }
+.sources-list { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 10px; }
+.sources-list li { border-top: 1px solid var(--line); padding-top: 8px; font-size: .85rem; }
+.sources-list a { color: var(--fg); font-weight: 600; text-decoration: underline; }
+.pmid { display: inline-block; font-size: .75rem; font-weight: 700; color: var(--muted); margin-left: 6px; }
+
+/* Three plans in one app: [data-plan] on <html> hides the other plans' parts. */
+[data-plan="elbow"] .thumb-only, [data-plan="elbow"] .shoulder-only,
+[data-plan="thumb"] .elbow-only, [data-plan="thumb"] .shoulder-only,
+[data-plan="shoulder"] .elbow-only, [data-plan="shoulder"] .thumb-only { display: none !important; }
+.plans { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
 .plans a { color: inherit; text-decoration: none; font-weight: 700; font-size: .85rem; padding: 4px 14px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--court-ink) 40%, transparent); }
 .plans .break { margin-left: auto; border-style: dashed; }
 .plans a[aria-current] { background: var(--court-ink); color: var(--court); }
 @media (prefers-reduced-motion: no-preference) { .card { animation: in .2s ease-out; } @keyframes in { from { transform: translateY(6px); opacity: .6; } } }
+
+@media (min-width: 640px) {
+  main { max-width: 44rem; padding-inline: 24px; }
+  .card { padding: 22px 20px; }
+}
+
+@media (min-width: 900px) {
+  main { max-width: 72rem; padding-inline: 32px; padding-block: 24px 64px; gap: 20px; }
+  .board { padding: 20px 24px; gap: 16px; }
+  .board-nav { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
+  .board-nav .plans { width: 100%; }
+  .board-main { grid-template-columns: minmax(240px, 1fr) minmax(360px, 1.35fr); align-items: center; gap: 24px; }
+  .board-summary { display: grid; gap: 10px; align-content: center; }
+  .sets { order: 0; }
+  .board-summary .board-top { justify-content: flex-start; gap: 12px; }
+  .board h1 { font-size: 1.9rem; }
+  .set { padding: 10px 6px; font-size: 1.65rem; }
+  .set small { font-size: .62rem; }
+  .workspace { grid-template-columns: minmax(0, 1.45fr) minmax(320px, 1fr); gap: 20px; align-items: start; }
+  .col-primary, .col-side { gap: 20px; }
+  .card { padding: 24px; gap: 16px; }
+  .plan-thumb { width: 84px; height: 84px; }
+  .card-actions { grid-template-columns: 2fr 1fr; align-items: stretch; }
+  .ex-actions:has(#btn-plan[hidden]), .ex-actions:has(#ex-done-wrap[hidden]) { grid-template-columns: 1fr; }
+  .ex-body:has(#ex-demo:not([hidden])) { grid-template-columns: minmax(220px, 1fr) minmax(0, 1.15fr); gap: 20px; align-items: start; }
+  .demo img { max-height: 320px; }
+  .ex-inputs { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+  .pain { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .pain > p { grid-column: 1 / -1; }
+  .pain button { text-align: center; }
+  .history li { grid-template-columns: 12px 4.2rem minmax(0, 1fr) auto; }
+  .footer-note { text-align: center; }
+}
 </style>
 </head>
 <body>
 <main>
   <section class="board" aria-label="Progress">
-    <nav class="plans" aria-label="Plan"><a href="./" data-for="elbow">Elbow</a><a href="?plan=thumb" data-for="thumb">Thumb</a><a href="#stretch" class="break" data-thumb="Glide break">Stretch break</a></nav>
-    <div class="board-top">
-      <h1 data-thumb="Thumb Coach">Elbow Coach</h1>
-      <span class="label" id="phase-name"></span>
+    <div class="board-nav">
+      <nav class="plans" aria-label="Plan">
+        <a href="./" data-for="elbow">Elbow</a>
+        <a href="?plan=thumb" data-for="thumb">Thumb</a>
+        <a href="?plan=shoulder" data-for="shoulder">Shoulder</a>
+        <a href="#stretch" class="break" id="btn-break">Stretch break</a>
+      </nav>
     </div>
-    <div class="sets" id="sets"></div>
-    <div class="board-top">
-      <span class="label">Good days this stage</span>
-      <div class="games" id="games"></div>
-    </div>
-  </section>
-
-  <details class="card how">
-    <summary>How the scoring works</summary>
-    <p>Each finished session counts as one of these:</p>
-    <ul>
-      <li><strong>Good day:</strong> a green day where every exercise was fine (pain 3/10 or less).</li>
-      <li><strong>Held steady:</strong> an amber or red day, or one exercise was sore, above 3/10. Counts neither way.</li>
-      <li><strong>Flare-up:</strong> any exercise was much worse (sharp pain). You lose one good day, and the most you can do tomorrow is amber.</li>
-    </ul>
-    <p class="elbow-only">Collect 6 good days to go to the next stage. There are 5 stages, from calming the tendon to full activity. Held-steady days are fine. You add load only when your elbow handles the current load well.</p>
-    <p class="thumb-only">Collect 6 good days to go to the next stage. There are 5 stages, from calming the tendons at the base of the thumb (de Quervain's tenosynovitis) to rebuilding strength for daily lifting and gripping. Held-steady days are fine. You add load only when your thumb handles the current load well. That's at least 30 sessions, because tendons adapt slowly. Continue the strength work 2–3 times a week after you finish.</p>
-    <p class="elbow-only">That's at least 30 sessions. Tendons adapt slowly. Some people recover in a few months. For many people, recovery takes more than a year, and the pain often returns. Keep doing strength work after you finish. The weekly grip check shows progress before the pain stops fully.</p>
-  </details>
-
-  <details class="card how thumb-only">
-    <summary>Protecting the thumb day to day</summary>
-    <ul>
-      <li><strong>After a corticosteroid shot:</strong> pain often fades within days, but the tendons stay vulnerable for 2–4 weeks. Stick to unloaded <em>Glide break</em> only for the first 2 weeks before starting resistance exercises, and don't jump back into full repetitive work shifts or heavy lifting just because it doesn't hurt.</li>
-      <li><strong>Thumb spica splint &amp; stiffness:</strong> a splint rests the tendons during flares or right after a shot, but wearing it 24/7 makes the joint stiff. Once your clinician clears you, take it off for gentle glides and wean off it gradually over 1–2 weeks (keep it for heavy or risky tasks first).</li>
-      <li><strong>Dough &amp; repetitive kitchen work:</strong> press and stretch dough with flat palms, the heel of your hand or your knuckles instead of pinching and pushing the crust with your thumb. Keep your wrists straight when handling a peel, lift dough trays with both hands (palms up), and take brief shake-out pauses between batches.</li>
-      <li><strong>At the gym:</strong> avoid hammer curls, pinch-carrying weight plates, kettlebell swings and heavy unstrapped pulls while recovering. Use lifting straps or cable wrist cuffs for rows, pulldowns and RDLs, switch flat-palm planks to forearm planks, and train upper-back and shoulder strength (stronger shoulders take load off the wrists).</li>
-      <li>Avoid pinching with the thumb while bending the wrist toward the pinky (such as lifting a heavy mug, kettle, pan or child with one hand).</li>
-      <li>Scoop with both hands, palms up and wrists straight, instead of hooking your thumbs under what you lift.</li>
-      <li>Use two hands or voice typing on your phone instead of one-handed thumb scrolling.</li>
-      <li>Don't force a "Finkelstein" stretch (tucking the thumb into your palm and pulling the wrist down). That pinches the irritated tendons in their tunnel.</li>
-      <li>Keep moving gently: prolonged full-time rest causes stiffness and weakens the tendons. Cut back the moves that cause sharp pain, and rebuild load gradually.</li>
-    </ul>
-  </details>
-
-  <details class="card how elbow-only">
-    <summary>Protecting the elbow day to day</summary>
-    <ul>
-      <li>Lift with the palm up, or with both hands, instead of palm down at arm's length.</li>
-      <li>Use thicker handles and a looser grip on tools, rackets, mice and bags.</li>
-      <li>Make short pauses during long gripping or typing.</li>
-      <li>A forearm strap worn during the activities that hurt can ease pain at the time.</li>
-      <li>Keep moving: complete rest weakens the tendon. Reduce what hurts, don't stop everything.</li>
-      <li>When you return to your sport, first practice its movements at low effort (for example, easy climbs). A coach can help you correct the technique that strains your elbow.</li>
-    </ul>
-  </details>
-
-  <!-- Morning check -->
-  <section class="card" id="v-check" hidden>
-    <span class="label">Morning check</span>
-    <h2 data-thumb="How stiff or sore is your thumb side right now?">How stiff is your elbow right now?</h2>
-    <div class="stiff">
-      <div class="stiff-value" id="stiff-out">2</div>
-      <input type="range" id="stiff" min="0" max="10" step="1" value="2" aria-label="Stiffness from 0 to 10">
-      <div class="scale"><span>0 · none</span><span>5 · moderate</span><span>10 · worst</span></div>
-    </div>
-    <div class="grip elbow-only" id="grip-wrap" hidden>
-      <label class="label" for="grip">Weekly grip check</label>
-      <p class="note">Arm straight, palm down. Squeeze a rolled towel until it starts to hurt. How strong was that compared with your good hand? 10 = just as strong. <span id="grip-last"></span></p>
-      <select id="grip">
-        <option value="">Skip this week</option>
-        <option>0</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option>
-        <option>6</option><option>7</option><option>8</option><option>9</option><option>10</option>
-      </select>
-    </div>
-    <label class="label elbow-only" for="side">Where does it hurt?</label>
-    <select id="side" class="elbow-only">
-      <option value="lateral">Outer elbow (tennis elbow)</option>
-      <option value="medial">Inner elbow (golfer's elbow)</option>
-    </select>
-    <button class="primary" id="btn-calibrate">Set today's load</button>
-  </section>
-
-  <!-- Plan -->
-  <section class="card" id="v-plan" hidden>
-    <div class="light"><div class="lamp" id="lamp"></div><div><h2 id="light-title"></h2><p id="light-text"></p></div></div>
-    <ul class="plan" id="plan"></ul>
-    <button class="primary" id="btn-start">Start session</button>
-    <button class="small" id="btn-recheck">Redo morning check</button>
-  </section>
-
-  <!-- Exercise -->
-  <section class="card" id="v-ex" hidden>
-    <div class="progress" id="ex-progress"></div>
-    <span class="label" id="ex-kind"></span>
-    <h2 id="ex-name"></h2>
-    <p class="dose" id="ex-dose"></p>
-    <figure class="demo" id="ex-demo" hidden>
-      <img id="ex-img" alt="">
-      <figcaption id="ex-credit"></figcaption>
-    </figure>
-    <span class="label">How to do it</span>
-    <ol class="cues" id="ex-cues"></ol>
-    <a class="more" id="ex-more" target="_blank" rel="noopener">Find demo videos on YouTube ↗</a>
-    <div class="timer" id="timer">
-      <div class="timer-label" id="t-label">Timer is optional</div>
-      <div class="timer-clock" id="t-clock">–</div>
-      <div class="row">
-        <button class="small" id="t-toggle">Start timer</button>
-        <button class="small" id="t-skip" hidden>Skip</button>
+    <div class="board-main">
+      <div class="board-summary">
+        <div class="board-top">
+          <h1 id="app-title">Elbow Coach</h1>
+          <span class="label" id="phase-name"></span>
+        </div>
+        <div class="board-top">
+          <span class="label" id="board-sub">Good days this stage</span>
+          <div class="games" id="games"></div>
+        </div>
       </div>
-    </div>
-    <div id="ex-done-wrap"><button class="primary" id="btn-done" style="width:100%">I'm done</button></div>
-    <button class="small" id="btn-plan">Back to plan (to redo the morning check)</button>
-    <div class="pain" id="pain" hidden>
-      <p><strong data-thumb="How does the thumb side feel after this?">How does the elbow feel after this?</strong></p>
+      <div class="sets" id="sets"></div>
     </div>
   </section>
 
-  <!-- Done -->
-  <section class="card" id="v-done" hidden>
-    <span class="label">Today</span>
-    <h2 id="done-title"></h2>
-    <p id="done-text"></p>
-    <p class="note">The next morning check opens tomorrow.</p>
-    <button class="small" id="btn-redo-day">Redo today from scratch</button>
-    <div class="row" id="redo-confirm" hidden>
-      <button class="small" id="btn-redo-yes">Yes, delete today's session</button>
-      <button class="small" id="btn-redo-no">Keep it</button>
-    </div>
-  </section>
+  <div class="workspace">
+    <div class="col-primary">
+      <!-- Morning check -->
+      <section class="card" id="v-check" hidden>
+        <span class="label">Morning check</span>
+        <h2 id="check-q">How stiff is your elbow right now?</h2>
+        <div class="stiff">
+          <div class="stiff-value" id="stiff-out">2</div>
+          <input type="range" id="stiff" min="0" max="10" step="1" value="2" aria-label="Stiffness from 0 to 10">
+          <div class="scale"><span>0 · none</span><span>5 · moderate</span><span>10 · worst</span></div>
+        </div>
+        <div class="grip elbow-only" id="grip-wrap" hidden>
+          <label class="label" for="grip">Weekly grip check</label>
+          <p class="note">Arm straight, palm down. Squeeze a rolled towel until it starts to hurt. How strong was that compared with your good hand? 10 = just as strong. <span id="grip-last"></span></p>
+          <select id="grip">
+            <option value="">Skip this week</option>
+            <option>0</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option>
+            <option>6</option><option>7</option><option>8</option><option>9</option><option>10</option>
+          </select>
+        </div>
+        <label class="label elbow-only" for="side">Where does it hurt?</label>
+        <select id="side" class="elbow-only">
+          <option value="lateral">Outer elbow (tennis elbow)</option>
+          <option value="medial">Inner elbow (golfer's elbow)</option>
+        </select>
+        <button class="primary" id="btn-calibrate">Set today's load</button>
+      </section>
 
-  <section class="card" aria-label="History">
-    <details class="how">
-      <summary class="label" id="history-sum">History</summary>
-      <ul class="history" id="history"></ul>
-    </details>
-    <div class="row elbow-only"><a class="more" href="reminder.ics" download>Add daily reminders to calendar (8:00 session, 13:00 and 18:00 stretch)</a></div>
-    <div class="row"><button class="small" id="btn-reset">Reset all progress</button></div>
-    <div class="row" id="reset-confirm" hidden>
-      <button class="small" id="btn-reset-yes">Yes, delete everything</button>
-      <button class="small" id="btn-reset-no">Keep my data</button>
-    </div>
-  </section>
+      <!-- Plan -->
+      <section class="card" id="v-plan" hidden>
+        <div class="light"><div class="lamp" id="lamp"></div><div><h2 id="light-title"></h2><p id="light-text"></p></div></div>
+        <ul class="plan" id="plan"></ul>
+        <div class="card-actions">
+          <button class="primary" id="btn-start">Start session</button>
+          <button class="small" id="btn-recheck">Redo morning check</button>
+        </div>
+      </section>
 
-  <p class="note"><strong>Not medical advice.</strong> This is an educational self-management tool. It does not replace a doctor or physiotherapist. <span class="thumb-only">See a clinician if the pain is sharp, swollen or warm, wakes you at night, or does not improve after 4–6 weeks of splinting and gradual exercise. Also see a clinician if you have numbness, tingling, or a thumb that catches or locks, or if the pain started after a fall. If symptoms persist, ask a clinician about a custom thumb spica splint or other treatments (a corticosteroid injection can help stubborn cases, and minor release surgery is an option only if conservative care fails).</span><span class="elbow-only">See a clinician if the pain is sharp, comes at night or gets worse over weeks. Also see a clinician if you have numbness, tingling or neck pain. If you see no progress after some months, ask a clinician about other treatments, such as shockwave therapy. Cortisone shots do not help long term and can weaken the tendon. Surgery is rarely necessary. Clinicians consider it only after 6–12 months of other treatment with no improvement.</span> Data stays in this browser.</p>
-  <p class="note"><a href="https://github.com/armonge/elbow-coach">Source on GitHub</a></p>
+      <!-- Exercise -->
+      <section class="card" id="v-ex" hidden>
+        <div class="progress" id="ex-progress"></div>
+        <span class="label" id="ex-kind"></span>
+        <h2 id="ex-name"></h2>
+        <p class="dose" id="ex-dose"></p>
+        <div class="ex-body">
+          <figure class="demo" id="ex-demo" hidden>
+            <img id="ex-img" alt="">
+            <figcaption id="ex-credit"></figcaption>
+          </figure>
+          <div class="ex-instructions">
+            <span class="label">How to do it</span>
+            <ol class="cues" id="ex-cues"></ol>
+            <a class="more" id="ex-more" target="_blank" rel="noopener">Find demo videos on YouTube ↗</a>
+          </div>
+        </div>
+        <div class="ex-inputs">
+          <div id="load-wrap" hidden>
+            <label class="label" for="ex-weight">Weight / Resistance (optional)</label>
+            <input type="text" id="ex-weight" placeholder="e.g. 1.5 kg, red band, 1 L bottle">
+          </div>
+          <div id="note-wrap" hidden>
+            <label class="label" for="ex-note">Session note (optional)</label>
+            <input type="text" id="ex-note" placeholder="e.g. felt tight after cycling yesterday">
+          </div>
+        </div>
+        <div class="timer" id="timer">
+          <div class="timer-label" id="t-label">Timer is optional</div>
+          <div class="timer-clock" id="t-clock">–</div>
+          <div class="row">
+            <button class="small" id="t-toggle">Start timer</button>
+            <button class="small" id="t-skip" hidden>Skip</button>
+          </div>
+        </div>
+        <div class="card-actions ex-actions">
+          <div id="ex-done-wrap"><button class="primary" id="btn-done" style="width:100%">I'm done</button></div>
+          <button class="small" id="btn-plan">Back to plan (to redo the morning check)</button>
+        </div>
+        <div class="pain" id="pain" hidden>
+          <p><strong id="pain-q">How does the elbow feel after this?</strong></p>
+        </div>
+      </section>
+
+      <!-- Done -->
+      <section class="card" id="v-done" hidden>
+        <span class="label">Today</span>
+        <h2 id="done-title"></h2>
+        <p id="done-text"></p>
+        <p class="note" id="done-meta" hidden></p>
+        <p class="note">The next morning check opens tomorrow.</p>
+        <button class="small" id="btn-redo-day">Redo today from scratch</button>
+        <div class="row" id="redo-confirm" hidden>
+          <button class="small" id="btn-redo-yes">Yes, delete today's session</button>
+          <button class="small" id="btn-redo-no">Keep it</button>
+        </div>
+      </section>
+    </div>
+
+    <aside class="col-side">
+      <details class="card how">
+        <summary>How the scoring works</summary>
+        <p>Each finished session counts as one of these:</p>
+        <ul>
+          <li><strong>Good day:</strong> a green day where every exercise was fine (pain 3/10 or less).</li>
+          <li><strong>Held steady:</strong> an amber or red day, or one exercise was sore, above 3/10. Counts neither way.</li>
+          <li><strong>Flare-up:</strong> any exercise was much worse (sharp pain). You lose one good day, and the most you can do tomorrow is amber.</li>
+        </ul>
+        <p class="elbow-only">Collect 6 good days to go to the next stage. There are 5 stages, from calming the tendon to full activity. Held-steady days are fine. You add load only when your elbow handles the current load well.</p>
+        <p class="thumb-only">Collect 6 good days to go to the next stage. There are 5 stages, from calming the tendons at the base of the thumb (de Quervain's tenosynovitis) to rebuilding strength for daily lifting and gripping. Held-steady days are fine. You add load only when your thumb handles the current load well. That's at least 30 sessions, because tendons adapt slowly. Continue the strength work 2–3 times a week after you finish.</p>
+        <p class="shoulder-only">Collect 6 good days to go to the next stage. There are 4 stages, from scapular control and humeral head centration to overhead proofing (at least 24 sessions). Held-steady days are fine. Progress load only when the shoulder stays centered and symptom-free. Keep doing rotator cuff and scapular strength work 2–3 times a week long-term.</p>
+        <p class="elbow-only">That's at least 30 sessions. Tendons adapt slowly. Some people recover in a few months. For many people, recovery takes more than a year, and the pain often returns. Keep doing strength work after you finish. The weekly grip check shows progress before the pain stops fully.</p>
+      </details>
+
+      <details class="card how thumb-only">
+        <summary>Protecting the thumb day to day</summary>
+        <ul>
+          <li><strong>After a corticosteroid shot:</strong> pain often fades within days, but the tendons stay vulnerable for 2–4 weeks. Stick to unloaded <em>Glide break</em> only for the first 2 weeks before starting resistance exercises, and don't jump back into full repetitive work shifts or heavy lifting just because it doesn't hurt.</li>
+          <li><strong>Thumb spica splint &amp; stiffness:</strong> a splint rests the tendons during flares or right after a shot, but wearing it 24/7 makes the joint stiff. Once your clinician clears you, take it off for gentle glides and wean off it gradually over 1–2 weeks (keep it for heavy or risky tasks first).</li>
+          <li><strong>Dough &amp; repetitive kitchen work:</strong> press and stretch dough with flat palms, the heel of your hand or your knuckles instead of pinching and pushing the crust with your thumb. Keep your wrists straight when handling a peel, lift dough trays with both hands (palms up), and take brief shake-out pauses between batches.</li>
+          <li><strong>At the gym:</strong> avoid hammer curls, pinch-carrying weight plates, kettlebell swings and heavy unstrapped pulls while recovering. Use lifting straps or cable wrist cuffs for rows, pulldowns and RDLs, switch flat-palm planks to forearm planks, and train upper-back and shoulder strength (stronger shoulders take load off the wrists).</li>
+          <li>Avoid pinching with the thumb while bending the wrist toward the pinky (such as lifting a heavy mug, kettle, pan or child with one hand).</li>
+          <li>Scoop with both hands, palms up and wrists straight, instead of hooking your thumbs under what you lift.</li>
+          <li>Use two hands or voice typing on your phone instead of one-handed thumb scrolling.</li>
+          <li>Don't force a "Finkelstein" stretch (tucking the thumb into your palm and pulling the wrist down). That pinches the irritated tendons in their tunnel.</li>
+          <li>Keep moving gently: prolonged full-time rest causes stiffness and weakens the tendons. Cut back the moves that cause sharp pain, and rebuild load gradually.</li>
+        </ul>
+      </details>
+
+      <details class="card how elbow-only">
+        <summary>Protecting the elbow day to day</summary>
+        <ul>
+          <li>Lift with the palm up, or with both hands, instead of palm down at arm's length.</li>
+          <li>Use thicker handles and a looser grip on tools, rackets, mice and bags.</li>
+          <li>Make short pauses during long gripping or typing.</li>
+          <li>A forearm strap worn during the activities that hurt can ease pain at the time.</li>
+          <li>Keep moving: complete rest weakens the tendon. Reduce what hurts, don't stop everything.</li>
+          <li>When you return to your sport, first practice its movements at low effort (for example, easy climbs). A coach can help you correct the technique that strains your elbow.</li>
+        </ul>
+      </details>
+
+      <details class="card how shoulder-only">
+        <summary>Protecting the shoulder day to day</summary>
+        <ul>
+          <li><strong>Avoid passive capsule stretching:</strong> skip doorway stretches, aggressive cross-body pulls, and relaxed dead hangs — lax ligaments need active stability, not extra slack.</li>
+          <li><strong>Don't test or "pop" the joint:</strong> avoid voluntarily subluxing the shoulder or letting it click into loose end ranges.</li>
+          <li><strong>Set before you reach:</strong> gently glide the shoulder blade slightly up and back before reaching overhead, pulling doors, or carrying groceries.</li>
+          <li><strong>Protect your carry &amp; sleep:</strong> avoid letting heavy bags dangle from a relaxed arm, and rest your top arm on a pillow when sleeping on your side if the shoulder feels sore.</li>
+          <li><strong>Keep up maintenance:</strong> lax ligaments rely on dynamic muscle support, so keep doing rotator cuff and scapular strength work 2–3 times a week long-term.</li>
+        </ul>
+      </details>
+
+      <section class="card" aria-label="History">
+        <div class="spark-row" id="sparks"></div>
+        <details class="how" id="history-details">
+          <summary class="label" id="history-sum">History</summary>
+          <ul class="history" id="history"></ul>
+        </details>
+        <div class="row"><button type="button" class="small" id="btn-report">Printable Physio Report ↗</button></div>
+        <div class="row elbow-only"><a class="more" href="reminder.ics" download>Add daily reminders to calendar (8:00 session, 13:00 and 18:00 stretch)</a></div>
+        <div class="row"><button class="small" id="btn-reset">Reset all progress</button></div>
+        <div class="row" id="reset-confirm" hidden>
+          <button class="small" id="btn-reset-yes">Yes, delete everything</button>
+          <button class="small" id="btn-reset-no">Keep my data</button>
+        </div>
+      </section>
+
+      <section class="card" aria-label="Evidence and sources">
+        <details class="how" id="sources-details">
+          <summary class="label" id="sources-sum">Evidence &amp; Clinical Sources</summary>
+          <ul class="sources-list" id="sources-list"></ul>
+        </details>
+      </section>
+    </aside>
+  </div>
+
+  <p class="note footer-note"><strong>Not medical advice.</strong> This is an educational self-management tool. It does not replace a doctor or physiotherapist. <span class="thumb-only">See a clinician if the pain is sharp, swollen or warm, wakes you at night, or does not improve after 4–6 weeks of splinting and gradual exercise. Also see a clinician if you have numbness, tingling, or a thumb that catches or locks, or if the pain started after a fall. If symptoms persist, ask a clinician about a custom thumb spica splint or other treatments (a corticosteroid injection can help stubborn cases, and minor release surgery is an option only if conservative care fails).</span><span class="elbow-only">See a clinician if the pain is sharp, comes at night or gets worse over weeks. Also see a clinician if you have numbness, tingling or neck pain. If you see no progress after some months, ask a clinician about other treatments, such as shockwave therapy. Cortisone shots do not help long term and can weaken the tendon. Surgery is rarely necessary. Clinicians consider it only after 6–12 months of other treatment with no improvement.</span><span class="shoulder-only">See a clinician if the shoulder dislocated after a fall or injury, has numbness or tingling down the arm, sudden severe weakness, or keeps slipping or catching despite steady rehab.</span> Data stays in this browser.</p>
+  <p class="note footer-note"><a href="https://github.com/armonge/elbow-coach">Source on GitHub</a></p>
 </main>
 
 <script src="logic.js"></script>
 <script>
 const $ = id => document.getElementById(id);
-// ?plan=thumb opens the thumb (de Quervain's) plan. Each plan keeps its own progress under its own key.
-const PLAN = new URLSearchParams(location.search).get('plan') === 'thumb' ? 'thumb' : 'elbow';
+// ?plan=thumb opens the thumb (de Quervain's) plan; ?plan=shoulder opens shoulder stability. Each keeps its own localStorage key.
+const rawPlan = new URLSearchParams(location.search).get('plan');
+const PLAN = PLANS[rawPlan] ? rawPlan : 'elbow';
 const PHASES_ = PLANS[PLAN];
-const PART = PLAN === 'thumb' ? 'thumb' : 'elbow';
 const KEY = `${PLAN}-coach-v1`;
+
+const PLAN_UI = {
+  elbow: {
+    title: 'Elbow Coach',
+    part: 'elbow',
+    breakLabel: 'Stretch break',
+    checkQ: 'How stiff is your elbow right now?',
+    checkAria: 'Stiffness from 0 to 10',
+    painQ: 'How does the elbow feel after this?',
+    metricLabel: 'Morning Stiffness',
+    historyMetric: 'Stiffness',
+    ytQuery: 'elbow pain',
+    redCopy: ['Red: rest day', 'Only a gentle stretch today. Avoid painful gripping. Ice, an elbow strap or rigid tape can ease pain short term. Put ice on the elbow for 15–20 minutes, 3–4 times a day, wrapped in a thin towel.'],
+  },
+  thumb: {
+    title: 'Thumb Coach',
+    part: 'thumb',
+    breakLabel: 'Glide break',
+    checkQ: 'How stiff or sore is your thumb side right now?',
+    checkAria: 'Stiffness or soreness from 0 to 10',
+    painQ: 'How does the thumb side feel after this?',
+    metricLabel: 'Morning Stiffness',
+    historyMetric: 'Stiff / sore',
+    ytQuery: 'de Quervain thumb',
+    redCopy: ['Red: rest day', 'Only gentle thumb glides today. Avoid pinching and lifting with the wrist tilted toward the pinky. A thumb spica splint or an ice pack wrapped in a thin towel (10–15 minutes) can ease pain short term.'],
+  },
+  shoulder: {
+    title: 'Shoulder Coach',
+    part: 'shoulder',
+    breakLabel: 'Control break',
+    checkQ: 'How sore or unstable does your shoulder feel right now?',
+    checkAria: 'Soreness or instability from 0 to 10',
+    painQ: 'How does your shoulder feel after this?',
+    metricLabel: 'Shoulder Soreness',
+    historyMetric: 'Sore / unstable',
+    ytQuery: 'shoulder instability rotator cuff',
+    redCopy: ['Red: calm & center', 'Only gentle scapular setting today. Avoid capsule stretching and heavy overhead loads.'],
+  },
+};
+const UI = PLAN_UI[PLAN];
+const PART = UI.part;
+
 document.documentElement.dataset.plan = PLAN;
 document.querySelector(`.plans [data-for="${PLAN}"]`).setAttribute('aria-current', 'page');
-if (PLAN === 'thumb') {
-  for (const el of document.querySelectorAll('[data-thumb]')) el.textContent = el.dataset.thumb;
-  document.title = 'Thumb Coach';
-  $('stiff').setAttribute('aria-label', 'Stiffness or soreness from 0 to 10');
-}
+document.title = UI.title;
+$('app-title').textContent = UI.title;
+$('btn-break').textContent = UI.breakLabel;
+$('check-q').textContent = UI.checkQ;
+$('stiff').setAttribute('aria-label', UI.checkAria);
+$('pain-q').textContent = UI.painQ;
+
 const today = () => new Date().toLocaleDateString('sv'); // YYYY-MM-DD local
 
 function load() {
@@ -312,10 +473,14 @@ function load() {
 function save() {
   try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {}
 }
-const fresh = () => ({ plan: PLAN, phase: 0, games: 0, log: [], current: null });
+const fresh = () => ({ plan: PLAN, phase: 0, games: 0, log: [], current: null, breaks: null });
 let state = load() || fresh();
 // A session left open on an earlier day is dropped.
 if (state.current && state.current.date !== today()) state.current = null;
+
+function breaksToday() {
+  return state.breaks?.date === today() ? state.breaks.count : 0;
+}
 
 function show(id) {
   for (const v of ['v-check', 'v-plan', 'v-ex', 'v-done']) $(v).hidden = v !== id;
@@ -324,28 +489,59 @@ function show(id) {
 function renderBoard() {
   $('phase-name').textContent = PHASES_[state.phase].name;
   $('sets').innerHTML = PHASES_.map((p, i) =>
-    `<div class="set ${i < state.phase ? 'won' : i === state.phase ? 'now' : ''}">${i + 1}<small>${(PLAN === 'thumb' ? ['Calm', 'Hold', 'Load', 'Strength', 'Daily'] : ['Acute', 'Early', 'Build', 'Strength', 'Sport'])[i]}</small></div>`).join('');
+    `<div class="set ${i < state.phase ? 'won' : i === state.phase ? 'now' : ''}">${i + 1}<small>${p.short}</small></div>`).join('');
   $('games').innerHTML = Array.from({ length: GAMES_TO_WIN_SET }, (_, i) =>
     `<span class="ball ${i < state.games ? 'on' : ''}"></span>`).join('');
   $('games').setAttribute('aria-label', `${state.games} of ${GAMES_TO_WIN_SET} good days`);
+  const b = breaksToday();
+  $('board-sub').textContent = b ? `Good days · ${b} break${b === 1 ? '' : 's'} today` : 'Good days this stage';
+}
+
+function sparklineSvg(points, maxVal, color, title) {
+  if (points.length < 2) return '';
+  const w = 320, h = 64, pad = 8;
+  const coords = points.map((v, i) => {
+    const x = pad + (i / (points.length - 1)) * (w - 2 * pad);
+    const y = h - pad - (Math.max(0, Math.min(maxVal, v)) / maxVal) * (h - 2 * pad);
+    return `${x.toFixed(1)},${y.toFixed(1)}`;
+  }).join(' ');
+  return `<div><div class="label">${escapeHtml(title)} (last ${points.length})</div><svg viewBox="0 0 ${w} ${h}" width="100%" height="56"><polyline fill="none" stroke="${color}" stroke-width="2.5" points="${coords}"/></svg></div>`;
 }
 
 function renderHistory() {
-  const rows = state.log.slice(-14).reverse();
+  const stiffPts = state.log.slice(-20).map(e => e.stiffness);
+  const gripPts = state.log.filter(e => e.grip != null).slice(-12).map(e => e.grip);
+  $('sparks').innerHTML = sparklineSvg(stiffPts, 10, 'var(--court)', UI.metricLabel)
+    + (PLAN === 'elbow' ? sparklineSvg(gripPts, 10, 'var(--green)', 'Weekly Grip') : '');
+
+  const rows = [...state.log].reverse();
   $('history-sum').textContent = `History (${state.log.length} session${state.log.length === 1 ? '' : 's'})`;
   $('history').innerHTML = rows.length ? rows.map(e => {
     const worst = Math.max(...e.results);
     const res = e.setWon ? 'Next stage' : worst === 2 ? 'Flare-up' : e.light === 'green' && worst === 0 ? 'Good day' : 'Held steady';
     const lightName = e.light[0].toUpperCase() + e.light.slice(1);
-    return `<li><span class="dot ${e.light}" role="img" aria-label="${lightName} day" title="${lightName} day"></span><span class="when">${e.date.slice(5)}</span><span>${PLAN === 'thumb' ? 'Stiff / sore' : 'Stiffness'} ${e.stiffness}${e.grip != null ? ` · Grip ${e.grip}/10` : ''} · ${PHASES_[e.phase].name}</span><span class="res">${res}</span></li>`;
+    const wEntries = Object.entries(e.weights || {}).filter(([, v]) => v).map(([k, v]) => `${k}: ${v}`).join(' · ');
+    const extra = [wEntries, e.notes].filter(Boolean).join(' — ');
+    return `<li><span class="dot ${e.light}" role="img" aria-label="${lightName} day" title="${lightName} day"></span><span class="when">${escapeHtml(e.date.slice(5))}</span><span>${UI.historyMetric} ${e.stiffness}${e.grip != null ? ` · Grip ${e.grip}/10` : ''} · ${escapeHtml(PHASES_[e.phase]?.name || '')}${extra ? `<span class="sub">${escapeHtml(extra)}</span>` : ''}</span><span class="res">${res}</span></li>`;
   }).join('') : '<li class="empty" style="display:block">No sessions yet. Your first morning check starts the plan.</li>';
+}
+
+function renderSources() {
+  const sources = PLAN_SOURCES[PLAN] || [];
+  $('sources-sum').textContent = `Evidence & Clinical Sources (${sources.length})`;
+  $('sources-list').innerHTML = sources.length
+    ? sources.map(s =>
+        `<li><a href="${escapeHtml(s.url)}" target="_blank" rel="noopener">${escapeHtml(s.citation)}</a>`
+        + (s.pmid ? `<span class="pmid">PMID ${escapeHtml(s.pmid)}</span>` : '')
+        + `<span class="sub">${escapeHtml(s.summary)}</span></li>`
+      ).join('')
+    : '<li class="note">No sources listed for this plan yet.</li>';
 }
 
 const LIGHTS = {
   green: ['Green: full session', `Your ${PART} is ready for the full dose.`],
   amber: ['Amber: hold steady', 'One set less today. It keeps your progress but doesn’t count as a good day.'],
-  red: PLAN === 'thumb' ? ['Red: rest day', 'Only gentle thumb glides today. Avoid pinching and lifting with the wrist tilted toward the pinky. A thumb spica splint or an ice pack wrapped in a thin towel (10–15 minutes) can ease pain short term.']
-    : ['Red: rest day', 'Only a gentle stretch today. Avoid painful gripping. Ice, an elbow strap or rigid tape can ease pain short term. Put ice on the elbow for 15–20 minutes, 3–4 times a day, wrapped in a thin towel.'],
+  red: UI.redCopy,
 };
 
 function renderPlan() {
@@ -353,10 +549,10 @@ function renderPlan() {
   $('lamp').className = `lamp ${c.light}`;
   [$('light-title').textContent, $('light-text').textContent] = LIGHTS[c.light];
   $('plan').innerHTML = c.plan.map(e => {
-    const picker = e.variants ? `<div class="variants" role="group" aria-label="${e.name} option">${e.variants.map(v =>
-      `<button type="button" data-ex="${e.id}" data-var="${v.id}" aria-pressed="${v.id === e.variant}">${v.label}</button>`).join('')}</div>` : '';
+    const picker = e.variants ? `<div class="variants" role="group" aria-label="${escapeHtml(e.name)} option">${e.variants.map(v =>
+      `<button type="button" data-ex="${e.id}" data-var="${v.id}" aria-pressed="${v.id === e.variant}">${escapeHtml(v.label)}</button>`).join('')}</div>` : '';
     const thumb = e.img ? `<img class="plan-thumb" src="img/${e.img}" alt="">` : '';
-    return `<li><div class="plan-info"><span class="label">${e.kind}</span><strong>${e.name}</strong><div class="dose">${dose(e)}</div>${picker}</div>${thumb}</li>`;
+    return `<li><div class="plan-info"><span class="label">${e.kind}</span><strong>${escapeHtml(e.name)}</strong><div class="dose">${dose(e)}</div>${picker}</div>${thumb}</li>`;
   }).join('');
   $('btn-start').textContent = c.idx > 0 ? `Resume (exercise ${c.idx + 1} of ${c.plan.length})` : 'Start session';
   show('v-plan');
@@ -379,9 +575,19 @@ function renderExercise(plan, idx) {
     const parts = [`${a(c.src, `“${c.title}”`)} by ${a(c.byUrl, c.by)}`, c.license && a(c.licenseUrl, c.license), 'resized'];
     $('ex-credit').innerHTML = parts.filter(Boolean).join(', ');
   }
-  $('ex-cues').innerHTML = ex.cues.map(t => `<li>${t}</li>`).join('');
-  const query = `${ex.name.replace(/\(.*\)/, '')} ${PLAN === 'thumb' ? 'de Quervain thumb' : 'elbow pain'} exercise`;
+  $('ex-cues').innerHTML = ex.cues.map(t => `<li>${escapeHtml(t)}</li>`).join('');
+  const query = `${ex.name.replace(/\(.*\)/, '')} ${UI.ytQuery} exercise`;
   $('ex-more').href = `https://www.youtube.com/results?search_query=${encodeURIComponent(query)}`;
+
+  const showLoad = !stretchBreak() && !!ex.trackLoad;
+  $('load-wrap').hidden = !showLoad;
+  if (showLoad) {
+    $('ex-weight').value = state.current?.weights?.[ex.id] ?? latestWeights(state.log)[ex.id] ?? '';
+  }
+  const isLast = !stretchBreak() && idx === plan.length - 1;
+  $('note-wrap').hidden = !isLast;
+  if (isLast) $('ex-note').value = state.current?.notes || '';
+
   $('t-label').textContent = 'Timer is optional';
   $('t-clock').textContent = '–';
   $('timer').className = 'timer';
@@ -403,10 +609,14 @@ function renderDone() {
     : worst === 2 ? `You lose one good day, and the most you can do tomorrow is amber. Reduce the load and let the ${PART} settle.`
     : e.light === 'green' && worst === 0 ? `${state.games} of ${GAMES_TO_WIN_SET} good days in this stage.`
     : e.light === 'green' ? 'Something was sore above 3/10, so this one doesn\'t count as a good day. You lose no progress.' : 'Lighter days don\'t count as good days, but you lose no progress.';
+  const wStr = Object.entries(e.weights || {}).filter(([, v]) => v).map(([k, v]) => `${k}: ${v}`).join(' · ');
+  const meta = [wStr, e.notes].filter(Boolean).join(' — ');
+  $('done-meta').textContent = meta;
+  $('done-meta').hidden = !meta;
   show('v-done');
 }
 
-// /#stretch (from the 13:00 and 18:00 calendar reminders) opens the phase's stretch on its own.
+// /#stretch (from the 13:00 and 18:00 calendar reminders) opens the phase's first exercise on its own.
 // It is outside the daily session, so it does not count towards good days.
 const stretchBreak = () => location.hash === '#stretch';
 
@@ -414,7 +624,8 @@ function render() {
   stopTimer();
   renderBoard();
   renderHistory();
-  if (stretchBreak()) return renderExercise([exercises(state.phase, state.side, PLAN)[0]], 0);
+  renderSources();
+  if (stretchBreak()) return renderExercise([exercises(state.phase, state.side, PLAN, state.choices)[0]], 0);
   const last = state.log[state.log.length - 1];
   if (state.current) state.current.started ? renderExercise(state.current.plan, state.current.idx) : renderPlan();
   else if (last && last.date === today()) renderDone();
@@ -436,7 +647,7 @@ $('btn-calibrate').onclick = () => {
   const stiffness = +$('stiff').value;
   const light = trafficLight(stiffness, state.log[state.log.length - 1]);
   const grip = PLAN !== 'elbow' || $('grip-wrap').hidden || $('grip').value === '' ? undefined : +$('grip').value;
-  state.current = { date: today(), stiffness, grip, light, phase: state.phase, plan: todaysPlan(state.phase, light, state.side, PLAN, state.choices), idx: 0, results: [], started: false };
+  state.current = { date: today(), stiffness, grip, light, phase: state.phase, plan: todaysPlan(state.phase, light, state.side, PLAN, state.choices), idx: 0, results: [], weights: {}, notes: '', started: false };
   save(); render();
 };
 $('plan').addEventListener('click', ev => {
@@ -456,7 +667,23 @@ $('btn-redo-yes').onclick = () => { state = replay(state, state.log.slice(0, -1)
 // Exercise flow
 $('btn-done').onclick = () => {
   stopTimer();
-  if (stretchBreak()) { history.replaceState(null, '', location.pathname + location.search); return render(); }
+  if (stretchBreak()) {
+    state.breaks = { date: today(), count: breaksToday() + 1 };
+    save();
+    history.replaceState(null, '', location.pathname + location.search);
+    return render();
+  }
+  if (curEx?.trackLoad) {
+    const val = $('ex-weight').value.trim();
+    const weights = { ...(state.current.weights || {}) };
+    if (val) weights[curEx.id] = val;
+    else delete weights[curEx.id];
+    state.current.weights = weights;
+  }
+  if (!$('note-wrap').hidden) {
+    state.current.notes = $('ex-note').value.trim();
+  }
+  save();
   $('ex-done-wrap').hidden = true; $('pain').hidden = false; $('pain').querySelector('button').focus();
 };
 PAIN.forEach((label, p) => {
@@ -468,7 +695,10 @@ PAIN.forEach((label, p) => {
     c.results.push(p);
     c.idx++;
     if (c.idx >= c.plan.length) {
-      const { plan, idx, started, ...entry } = c;
+      const { plan, idx, started, weights, notes, ...rest } = c;
+      const entry = { ...rest };
+      if (weights && Object.keys(weights).length) entry.weights = weights;
+      if (notes) entry.notes = notes;
       state.current = null;
       state = finishSession(state, entry);
     }
@@ -476,6 +706,20 @@ PAIN.forEach((label, p) => {
   };
   $('pain').appendChild(b);
 });
+
+// Printable Physio Report
+$('btn-report').onclick = () => {
+  const html = buildReportHtml(state, PLAN, today());
+  const url = URL.createObjectURL(new Blob([html], { type: 'text/html;charset=utf-8' }));
+  const win = window.open(url, '_blank', 'noopener');
+  if (!win) {
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${today()}-${PLAN}-rehab-report.html`;
+    a.click();
+  }
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+};
 
 // Timer with audio cues: a tick every second, a high beep when the step changes.
 let audio, timer = null, seq = [], si = 0, left = 0, wakeLock = null, curEx = null;
@@ -542,6 +786,7 @@ $('btn-reset-yes').onclick = () => {
 
 // The stretch break opens in the top card, so jump up to it from the break link on the board.
 window.addEventListener('hashchange', () => { render(); scrollTo(0, 0); });
+if (window.matchMedia('(min-width: 900px)').matches) $('history-details').open = true;
 render();
 </script>
 </body>
