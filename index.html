@@ -158,10 +158,11 @@ input[type=range] { width: 100%; accent-color: var(--court); height: 36px; }
 .sources-list a { color: var(--fg); font-weight: 600; text-decoration: underline; }
 .pmid { display: inline-block; font-size: .75rem; font-weight: 700; color: var(--muted); margin-left: 6px; }
 
-/* Three plans in one app: [data-plan] on <html> hides the other plans' parts. */
-[data-plan="elbow"] .thumb-only, [data-plan="elbow"] .shoulder-only,
-[data-plan="thumb"] .elbow-only, [data-plan="thumb"] .shoulder-only,
-[data-plan="shoulder"] .elbow-only, [data-plan="shoulder"] .thumb-only { display: none !important; }
+/* Four plans in one app: [data-plan] on <html> hides the other plans' parts. */
+:root:not([data-plan="elbow"]) .elbow-only,
+:root:not([data-plan="thumb"]) .thumb-only,
+:root:not([data-plan="shoulder"]) .shoulder-only,
+:root:not([data-plan="knee"]) .knee-only { display: none !important; }
 .plans { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
 .plans a { color: inherit; text-decoration: none; font-weight: 700; font-size: .85rem; padding: 4px 14px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--court-ink) 40%, transparent); }
 .plans .break { margin-left: auto; border-style: dashed; }
@@ -210,6 +211,7 @@ input[type=range] { width: 100%; accent-color: var(--court); height: 36px; }
         <a href="./" data-for="elbow">Elbow</a>
         <a href="?plan=thumb" data-for="thumb">Thumb</a>
         <a href="?plan=shoulder" data-for="shoulder">Shoulder</a>
+        <a href="?plan=knee" data-for="knee">Knee</a>
         <a href="#stretch" class="break" id="btn-break">Stretch break</a>
       </nav>
     </div>
@@ -337,6 +339,7 @@ input[type=range] { width: 100%; accent-color: var(--court); height: 36px; }
         <p class="elbow-only">Collect 6 good days to go to the next stage. There are 5 stages, from calming the tendon to full activity. Held-steady days are fine. You add load only when your elbow handles the current load well.</p>
         <p class="thumb-only">Collect 6 good days to go to the next stage. There are 5 stages, from calming the tendons at the base of the thumb (de Quervain's tenosynovitis) to rebuilding strength for daily lifting and gripping. Held-steady days are fine. You add load only when your thumb handles the current load well. That's at least 30 sessions, because tendons adapt slowly. Continue the strength work 2–3 times a week after you finish.</p>
         <p class="shoulder-only">Collect 6 good days to go to the next stage. There are 4 stages, from scapular control and humeral head centration to overhead proofing (at least 24 sessions). Held-steady days are fine. Progress load only when the shoulder stays centered and symptom-free. Keep doing rotator cuff and scapular strength work 2–3 times a week long-term.</p>
+        <p class="knee-only">Collect 6 good days to go to the next stage. There are 4 stages, from settling joint irritation and waking up the quadriceps to single-leg alignment and stair proofing (at least 24 sessions). Held-steady days are fine. Add load only when your knee handles the current work without extra stiffness or swelling the next morning. Keep doing thigh and hip strength work 2–3 times a week long-term.</p>
         <p class="elbow-only">That's at least 30 sessions. Tendons adapt slowly. Some people recover in a few months. For many people, recovery takes more than a year, and the pain often returns. Keep doing strength work after you finish. The weekly grip check shows progress before the pain stops fully.</p>
       </details>
 
@@ -378,6 +381,17 @@ input[type=range] { width: 100%; accent-color: var(--court); height: 36px; }
         </ul>
       </details>
 
+      <details class="card how knee-only">
+        <summary>Protecting the knee day to day</summary>
+        <ul>
+          <li><strong>Step-turn instead of pivoting:</strong> turn your whole body with small steps rather than planting your foot and twisting on a bent knee, which shears an irritated meniscus or ligament.</li>
+          <li><strong>Respect deep bend early on:</strong> skip deep squats, sitting back on your heels, and kneeling on hard floors while the joint is sensitive; add a firm cushion to low chairs if standing up pinches.</li>
+          <li><strong>Watch next-morning swelling:</strong> mild effort up to 3/10 during exercise is fine, as long as swelling and morning stiffness don't jump the next day. Elevate the leg or apply an ice pack wrapped in a thin towel (15 minutes) after flare-ups.</li>
+          <li><strong>Stairs &amp; alignment:</strong> keep your kneecap tracking toward your second toe (not collapsing inward), use the handrail when sore, and step up with the stronger leg / down with the recovering leg during irritable days.</li>
+          <li><strong>Keep moving gently:</strong> total rest rapidly weakens the quadriceps that cushion the joint. Favor flat walks or easy stationary cycling (with a comfortable higher saddle) and maintain strength 2–3 times a week long-term.</li>
+        </ul>
+      </details>
+
       <section class="card" aria-label="History">
         <div class="spark-row" id="sparks"></div>
         <details class="how" id="history-details">
@@ -402,7 +416,7 @@ input[type=range] { width: 100%; accent-color: var(--court); height: 36px; }
     </aside>
   </div>
 
-  <p class="note footer-note"><strong>Not medical advice.</strong> This is an educational self-management tool. It does not replace a doctor or physiotherapist. <span class="thumb-only">See a clinician if the pain is sharp, swollen or warm, wakes you at night, or does not improve after 4–6 weeks of splinting and gradual exercise. Also see a clinician if you have numbness, tingling, or a thumb that catches or locks, or if the pain started after a fall. If symptoms persist, ask a clinician about a custom thumb spica splint or other treatments (a corticosteroid injection can help stubborn cases, and minor release surgery is an option only if conservative care fails).</span><span class="elbow-only">See a clinician if the pain is sharp, comes at night or gets worse over weeks. Also see a clinician if you have numbness, tingling or neck pain. If you see no progress after some months, ask a clinician about other treatments, such as shockwave therapy. Cortisone shots do not help long term and can weaken the tendon. Surgery is rarely necessary. Clinicians consider it only after 6–12 months of other treatment with no improvement.</span><span class="shoulder-only">See a clinician if the shoulder dislocated after a fall or injury, has numbness or tingling down the arm, sudden severe weakness, or keeps slipping or catching despite steady rehab.</span> Data stays in this browser.</p>
+  <p class="note footer-note"><strong>Not medical advice.</strong> This is an educational self-management tool. It does not replace a doctor or physiotherapist. <span class="thumb-only">See a clinician if the pain is sharp, swollen or warm, wakes you at night, or does not improve after 4–6 weeks of splinting and gradual exercise. Also see a clinician if you have numbness, tingling, or a thumb that catches or locks, or if the pain started after a fall. If symptoms persist, ask a clinician about a custom thumb spica splint or other treatments (a corticosteroid injection can help stubborn cases, and minor release surgery is an option only if conservative care fails).</span><span class="elbow-only">See a clinician if the pain is sharp, comes at night or gets worse over weeks. Also see a clinician if you have numbness, tingling or neck pain. If you see no progress after some months, ask a clinician about other treatments, such as shockwave therapy. Cortisone shots do not help long term and can weaken the tendon. Surgery is rarely necessary. Clinicians consider it only after 6–12 months of other treatment with no improvement.</span><span class="shoulder-only">See a clinician if the shoulder dislocated after a fall or injury, has numbness or tingling down the arm, sudden severe weakness, or keeps slipping or catching despite steady rehab.</span><span class="knee-only">See a clinician urgently if the knee locks and cannot fully straighten, gives way repeatedly, swells rapidly or feels hot and red, cannot bear weight after an injury, or is accompanied by calf swelling, fever, or numbness.</span> Data stays in this browser.</p>
   <p class="note footer-note"><a href="https://github.com/armonge/elbow-coach">Source on GitHub</a></p>
 </main>
 
@@ -451,6 +465,18 @@ const PLAN_UI = {
     historyMetric: 'Sore / unstable',
     ytQuery: 'shoulder instability rotator cuff',
     redCopy: ['Red: calm & center', 'Only gentle scapular setting today. Avoid capsule stretching and heavy overhead loads.'],
+  },
+  knee: {
+    title: 'Knee Coach',
+    part: 'knee',
+    breakLabel: 'Mobility break',
+    checkQ: 'How stiff, swollen, or sore does your knee feel right now?',
+    checkAria: 'Stiffness, swelling, or soreness from 0 to 10',
+    painQ: 'How does your knee feel after this?',
+    metricLabel: 'Knee Stiffness',
+    historyMetric: 'Stiff / sore',
+    ytQuery: 'knee meniscus ligament physical therapy',
+    redCopy: ['Red: calm & glide', 'Only gentle heel slides today. Avoid deep squats, kneeling, and twisting on a planted foot. Elevate the leg or use an ice pack wrapped in a thin towel for 15 minutes if swollen.'],
   },
 };
 const UI = PLAN_UI[PLAN];

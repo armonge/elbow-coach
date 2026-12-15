@@ -147,6 +147,31 @@ describe('exercises and todaysPlan', () => {
     assert.equal(steps(wallBall)[0].label, 'Set 1/3 · Move');
   });
 
+  it('follows knee plan rules (gentle heel slides first, no passive stretch, variant mode override)', () => {
+    const K = PLANS.knee;
+    assert.equal(K.length, 4);
+    for (let i = 0; i < K.length; i++) {
+      const redFirst = todaysPlan(i, 'red', undefined, 'knee')[0];
+      assert.equal(redFirst.name, 'Gentle heel slides & extension');
+      assert.equal(redFirst.move, true);
+      assert.ok(
+        exercises(i, 'lateral', 'knee').every(e => e.kind !== 'Stretch'),
+        'knee plan uses active mobility glides rather than forced passive stretching',
+      );
+    }
+
+    const bolster = todaysPlan(1, 'green', 'lateral', 'knee', { 'knee-quad-extension': 'bolster' }).find(e => e.id === 'knee-quad-extension');
+    assert.equal(bolster.variant, 'bolster');
+    assert.equal(bolster.mode, 'tempo');
+    assert.equal(bolster.img, 'knee-tke-bolster.jpg');
+
+    const wallSit = todaysPlan(1, 'green', 'lateral', 'knee', { 'knee-quad-extension': 'wall-sit' }).find(e => e.id === 'knee-quad-extension');
+    assert.equal(wallSit.variant, 'wall-sit');
+    assert.equal(wallSit.mode, 'hold');
+    assert.equal(wallSit.img, undefined);
+    assert.equal(dose(wallSit), '4 × 30 s hold');
+  });
+
   it('has short stage names and exercise ids on every plan', () => {
     for (const [plan, phases] of Object.entries(PLANS)) {
       for (const stage of phases) {
@@ -297,6 +322,11 @@ describe('buildReportHtml and escapeHtml', () => {
     assert.match(shoulderHtml, /Shoulder Rehab Progress Report/);
     assert.doesNotMatch(shoulderHtml, /Weekly Pain-Free Grip/);
     assert.match(shoulderHtml, /PMID 29048942/);
+
+    const kneeHtml = buildReportHtml({ phase: 0, games: 1, log: [{ date: '2026-12-15', light: 'green', stiffness: 2, phase: 0, results: [0, 0, 0, 0] }] }, 'knee', '2026-12-15');
+    assert.match(kneeHtml, /Knee Rehab Progress Report/);
+    assert.doesNotMatch(kneeHtml, /Weekly Pain-Free Grip/);
+    assert.match(kneeHtml, /PMID 27440192/);
   });
 });
 

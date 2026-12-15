@@ -42,6 +42,12 @@ const IMAGES = {
   'shoulder-wall-ball.jpg': { title: 'Wall Ball Circles', by: 'Google Gemini (AI-generated)' },
   'shoulder-scaption.jpg': { title: 'Seated Scaption Raise', by: 'Google Gemini (AI-generated)' },
   'shoulder-bottoms-up-kb.jpg': { title: 'Bottoms-Up Kettlebell Hold', by: 'Google Gemini (AI-generated)' },
+  'knee-quad-set.jpg': { ...BRUCE_BLAUS, title: 'Exercise Quad Set', src: 'https://commons.wikimedia.org/wiki/File:Exercise_Quad_Set.png' },
+  'knee-slr.jpg': { ...BRUCE_BLAUS, title: 'Exercise Straight Leg Raises', src: 'https://commons.wikimedia.org/wiki/File:Exercise_Straight_Leg_Raises.png' },
+  'knee-tke-bolster.jpg': { ...BRUCE_BLAUS, title: 'Exercise Terminal Knee Extension', src: 'https://commons.wikimedia.org/wiki/File:Exercise_Terminal_Knee_Extension.png' },
+  'knee-single-leg-balance.jpg': { ...BRUCE_BLAUS, title: 'Exercise Stork Stand', src: 'https://commons.wikimedia.org/wiki/File:Exercise_Stork_Stand.png' },
+  'knee-chair-squat.jpg': { ...BRUCE_BLAUS, title: 'Exercise Chair Squat', src: 'https://commons.wikimedia.org/wiki/File:Exercise_Chair_Squat.png' },
+  'knee-calf-raise.jpg': { ...BRUCE_BLAUS, title: 'Exercise Heel Raise Two Legs', src: 'https://commons.wikimedia.org/wiki/File:Exercise_Heel_Raise_Two_Legs.png' },
 };
 
 const PAIN_OK = 'Pain up to 3/10 is OK';
@@ -1096,7 +1102,290 @@ const SHOULDER_PHASES = [
   },
 ];
 
-const PLANS = { elbow: PHASES, thumb: THUMB_PHASES, shoulder: SHOULDER_PHASES };
+// Non-surgical meniscus / ligament irritation and post-injury knee recovery.
+// Sources: Kise et al. 2016 BMJ RCT (PMID 27440192), Stensrud et al. 2012 JOSPT NEMEX-TJR/meniscus protocol (PMID 22960783),
+// Logerstedt et al. 2018 JOSPT Meniscal & Articular Cartilage CPG (PMID 29385940), Filbay & Grindem 2019 ACL rehab guide (PMID 31431274).
+const KNEE_HEEL_SLIDES = {
+  id: 'knee-heel-slides',
+  kind: 'Mobility',
+  name: 'Gentle heel slides & extension',
+  mode: 'hold',
+  move: true,
+  sets: 2,
+  secs: 45,
+  cues: [
+    'Lie on your back (or sit tall) with a sock or small towel under your heel on a smooth surface',
+    'Slide the heel smoothly toward your hips only as far as comfortable, then glide all the way out to gently straighten the knee',
+    'Move continuously for 45 seconds — never force past sharp pain, pinching, or tightness from swelling',
+  ],
+};
+
+const KNEE_PHASES = [
+  {
+    name: 'Calm & Quads',
+    short: 'Calm',
+    goal: 'Settle joint irritation, restore smooth bending and full straightening, and wake up quadriceps support without twisting or deep compression.',
+    exercises: [
+      KNEE_HEEL_SLIDES,
+      {
+        id: 'knee-quad-set',
+        kind: 'Strength',
+        name: 'Quad set (knee press)',
+        img: 'knee-quad-set.jpg',
+        mode: 'hold',
+        sets: 5,
+        secs: 15,
+        cues: [
+          'Sit with the working leg extended straight on a mat or bed (tuck a thin rolled towel under the knee for feedback)',
+          'Tighten the front of your thigh to press the back of the knee gently downward while pulling your toes up',
+          'Hold at 40–60% effort to restore full straightening and wake up the inner quad',
+          PAIN_OK,
+        ],
+      },
+      {
+        id: 'knee-slr',
+        kind: 'Strength',
+        name: 'Straight-leg raise',
+        img: 'knee-slr.jpg',
+        mode: 'tempo',
+        sets: 3,
+        reps: 10,
+        tempo: [2, 3],
+        trackLoad: true,
+        cues: [
+          'Lie on your back (bend the non-working knee with foot flat to protect your lower back) and tighten the working thigh first',
+          'Keep the knee locked straight without sagging and lift to ~40° over 2 seconds, lower slowly over 3 seconds',
+          'Add a light ankle weight (0.5–1.5 kg) later only when the knee stays completely straight',
+        ],
+      },
+      {
+        id: 'knee-glute-bridge',
+        kind: 'Strength',
+        name: 'Double-leg glute bridge',
+        mode: 'tempo',
+        sets: 3,
+        reps: 10,
+        tempo: [2, 3],
+        trackLoad: true,
+        cues: [
+          'Lie on your back with knees bent ~90°, feet hip-width apart and heels planted',
+          'Squeeze your glutes to lift hips until shoulders, hips, and knees form a straight line (2 s up, 3 s down)',
+          'Keep knees tracking straight over middle toes — add a light mini-band above the knees once easy',
+        ],
+      },
+    ],
+  },
+  {
+    name: 'Alignment & Support',
+    short: 'Support',
+    goal: 'Build protective quadriceps, hamstring, and outer-hip strength in meniscus- and ligament-friendly shallow ranges (0–60°).',
+    exercises: [
+      KNEE_HEEL_SLIDES,
+      {
+        id: 'knee-quad-extension',
+        kind: 'Strength',
+        name: 'Terminal knee extension',
+        mode: 'tempo',
+        sets: 3,
+        reps: 12,
+        tempo: [2, 3],
+        trackLoad: true,
+        variants: [
+          {
+            id: 'bolster',
+            label: 'Bolster / rolled towel',
+            name: 'Short-arc quad (over bolster)',
+            img: 'knee-tke-bolster.jpg',
+            cues: [
+              'Lie on your back with a foam roller, firm cushion, or large rolled towel supporting the working knee at ~30° bend',
+              'Keep the back of your thigh resting on the bolster and lift your heel to straighten the knee completely over 2 seconds',
+              'Pause briefly at the top, then lower slowly over 3 seconds',
+            ],
+          },
+          {
+            id: 'wall-sit',
+            label: 'Shallow wall sit',
+            name: 'Shallow wall sit (30–45°)',
+            mode: 'hold',
+            sets: 4,
+            secs: 30,
+            cues: [
+              'Lean your back flat against a smooth wall with feet shoulder-width apart and a step forward',
+              'Slide down to a shallow 30–45° knee bend (stay well above 90° to avoid pinching the meniscus), knees over middle toes',
+              'Press evenly through both feet for 30 seconds; slide slightly higher if pain exceeds 3/10',
+            ],
+          },
+        ],
+      },
+      {
+        id: 'knee-side-hip',
+        kind: 'Strength',
+        name: 'Side-lying clamshell (band optional)',
+        mode: 'tempo',
+        sets: 3,
+        reps: 12,
+        tempo: [2, 3],
+        trackLoad: true,
+        cues: [
+          'Lie on your non-working side with hips and knees bent ~45°, heels together (optional mini-band above knees)',
+          'Keep your pelvis stacked vertically without rolling backward; lift the top knee over 2 seconds, lower over 3 seconds',
+          'Strong outer-hip muscles stop the knee from caving inward on stairs and walks',
+        ],
+      },
+      {
+        id: 'knee-hamstring-curl',
+        kind: 'Strength',
+        name: 'Standing hamstring curl',
+        mode: 'tempo',
+        sets: 3,
+        reps: 12,
+        tempo: [2, 3],
+        trackLoad: true,
+        cues: [
+          'Stand tall holding a chair or wall for balance, thighs lined up side by side',
+          'Curl the working heel smoothly up toward ~80–90° (stop before any deep end-range pinch) over 2 seconds, lower over 3 seconds',
+          'Add a light ankle weight or mini-band around the ankles as bodyweight feels easy; hamstrings co-stabilize knee ligaments',
+        ],
+      },
+    ],
+  },
+  {
+    name: 'Single-Leg Control',
+    short: 'Control',
+    goal: 'Train neuromuscular knee-over-foot alignment, single-leg balance, and controlled squat/step mechanics.',
+    exercises: [
+      KNEE_HEEL_SLIDES,
+      {
+        id: 'knee-chair-squat',
+        kind: 'Strength',
+        name: 'Controlled chair squat (0–75°)',
+        img: 'knee-chair-squat.jpg',
+        mode: 'tempo',
+        sets: 3,
+        reps: 10,
+        tempo: [2, 3],
+        trackLoad: true,
+        cues: [
+          'Stand in front of a chair (place a cushion on the seat early on if deeper bending pinches), feet shoulder-width apart',
+          'Hinge hips back and lower slowly over 3 seconds to lightly tap the seat while keeping knees aligned over middle toes, then stand over 2 seconds',
+          'Hold a light dumbbell or kettlebell at chest height once bodyweight feels rock-steady',
+        ],
+      },
+      {
+        id: 'knee-single-leg-balance',
+        kind: 'Stability',
+        name: 'Single-leg stance (soft knee)',
+        img: 'knee-single-leg-balance.jpg',
+        mode: 'hold',
+        sets: 3,
+        secs: 30,
+        cues: [
+          'Stand on the working leg near a wall or counter for safety, knee softly unlocked (~15–20° bend) and centered over middle toes',
+          'Keep hips level and balance steadily for 30 seconds without inward wobble or twisting',
+          'Once 30 s feels easy, gently tap the free foot forward and out to the side while keeping the standing knee rock-solid',
+        ],
+      },
+      {
+        id: 'knee-step-up',
+        kind: 'Control',
+        name: 'Low step-up (10–20 cm)',
+        mode: 'tempo',
+        sets: 3,
+        reps: 10,
+        tempo: [2, 3],
+        trackLoad: true,
+        cues: [
+          'Place the working foot flat on a low step or sturdy box (10–15 cm first, progressing to 20 cm)',
+          'Keep your kneecap tracking straight over your second toe (zero inward cave), press through the heel to stand tall over 2 seconds',
+          'Lower the trailing foot slowly over 3 seconds without dropping onto it',
+        ],
+      },
+      {
+        id: 'knee-calf-raise',
+        kind: 'Strength',
+        name: 'Standing calf raise',
+        img: 'knee-calf-raise.jpg',
+        mode: 'tempo',
+        sets: 3,
+        reps: 12,
+        tempo: [2, 3],
+        trackLoad: true,
+        cues: [
+          'Stand tall with fingertips lightly touching a wall or chair back, knees straight but softly unlocked',
+          'Rise smoothly onto the balls of your feet over 2 seconds, lower with control over 3 seconds',
+          'Strong calf muscles absorb walking impact and help protect the knee joint',
+        ],
+      },
+    ],
+  },
+  {
+    name: 'Daily & Stair Proofing',
+    short: 'Proofing',
+    goal: 'Proof eccentric stair descent, split-stance strength, and low-impact endurance so the knee handles daily life confidently.',
+    exercises: [
+      KNEE_HEEL_SLIDES,
+      {
+        id: 'knee-step-down',
+        kind: 'Control',
+        name: 'Controlled lateral step-down',
+        mode: 'tempo',
+        sets: 3,
+        reps: 10,
+        tempo: [2, 3],
+        trackLoad: true,
+        cues: [
+          'Stand sideways on a low 10–15 cm step on the working leg, non-working foot hovering off the side',
+          'Hinge hips slightly back and bend the working knee slowly over 3 seconds to lightly brush the free heel on the floor, then stand over 2 seconds',
+          'Keep the knee tracking over middle toes — this builds smooth, pain-free stair descent',
+        ],
+      },
+      {
+        id: 'knee-split-squat',
+        kind: 'Strength',
+        name: 'Supported split squat (controlled range)',
+        mode: 'tempo',
+        sets: 3,
+        reps: 8,
+        tempo: [3, 3],
+        trackLoad: true,
+        cues: [
+          'Take a comfortable staggered stance with the working leg in front and fingertips near a chair or wall if needed',
+          'Lower straight down over 3 seconds to a comfortable ~60–75° bend (avoid deep loaded kneeling that pinches), press up over 3 seconds',
+          'Keep torso tall and front knee steady over middle toes; hold light dumbbells once bodyweight feels effortless',
+        ],
+      },
+      {
+        id: 'knee-hamstring-bridge',
+        kind: 'Strength',
+        name: 'Long-lever hamstring bridge hold',
+        mode: 'hold',
+        sets: 3,
+        secs: 20,
+        trackLoad: true,
+        cues: [
+          'Lie on your back and walk both heels a half-step further forward (~110–120° knee angle) so the hamstrings work harder',
+          'Dig heels down and lift hips slightly off the mat, holding steady for 20 seconds without lower-back arching',
+          'Keep 2–3 lower-body strength sessions per week after finishing the plan to maintain joint support',
+        ],
+      },
+      {
+        id: 'knee-daily-activity',
+        kind: 'Activity',
+        name: 'Low-impact walk or easy cycling',
+        mode: 'time',
+        sets: 1,
+        mins: 15,
+        cues: [
+          'Walk on even ground in supportive shoes, or ride a bike with a comfortable higher saddle height that avoids deep top-of-stroke knee pinch',
+          'Turn with small steps rather than planting your foot and twisting sharply on a bent knee',
+          'Check the knee tomorrow morning: if stiffness stays 0–2/10 without new swelling, gradually extend your outings',
+        ],
+      },
+    ],
+  },
+];
+
+const PLANS = { elbow: PHASES, thumb: THUMB_PHASES, shoulder: SHOULDER_PHASES, knee: KNEE_PHASES };
 
 const PLAN_SOURCES = {
   elbow: [
@@ -1181,6 +1470,33 @@ const PLAN_SOURCES = {
       pmid: '38432822',
       url: 'https://pubmed.ncbi.nlm.nih.gov/38432822/',
       summary: 'Bottoms-up kettlebell grips force high serratus anterior and rotator cuff co-contraction at lighter loads.',
+    },
+  ],
+  knee: [
+    {
+      citation:
+        'Kise NJ, Risberg MA, Stensrud S, Ranstam J, Engebretsen L, Roos EM (2016). Exercise therapy versus arthroscopic partial meniscectomy for degenerative meniscal tear in middle aged patients: RCT with two year follow-up. BMJ.',
+      pmid: '27440192',
+      url: 'https://pubmed.ncbi.nlm.nih.gov/27440192/',
+      summary: 'Supervised progressive neuromuscular and strength exercise matches arthroscopic meniscus surgery for pain and function while building superior thigh strength.',
+    },
+    {
+      citation: 'Stensrud S, Roos EM, Risberg MA (2012). A 12-week exercise therapy program in middle-aged patients with degenerative meniscus tears: a case series with 1-year follow-up. JOSPT.',
+      pmid: '22960783',
+      url: 'https://pubmed.ncbi.nlm.nih.gov/22960783/',
+      summary: 'Neuromuscular knee-over-foot alignment training paired with progressive quad, hamstring, and hip strengthening improves dynamic knee stability.',
+    },
+    {
+      citation: 'Logerstedt DS et al. (2018). Knee Pain and Mobility Impairments: Meniscal and Articular Cartilage Lesions Revision 2018: Clinical Practice Guidelines. JOSPT.',
+      pmid: '29385940',
+      url: 'https://pubmed.ncbi.nlm.nih.gov/29385940/',
+      summary: 'Recommends early range-of-motion glides, quadriceps activation, progressive closed- and open-chain loading, and balance training within symptom tolerance.',
+    },
+    {
+      citation: 'Filbay SR, Grindem H (2019). Evidence-based recommendations for the management of anterior cruciate ligament (ACL) rupture. Best Pract Res Clin Rheumatol.',
+      pmid: '31431274',
+      url: 'https://pubmed.ncbi.nlm.nih.gov/31431274/',
+      summary: 'Phase-based non-surgical ligament rehabilitation prioritizing full knee extension, swelling/pain-monitored loading, single-leg control, and ongoing maintenance.',
     },
   ],
 };
@@ -1344,7 +1660,7 @@ function buildReportHtml(state, plan = 'elbow', todayIso = '') {
     .join('');
 
   const tableBody = rowsHtml || '<tr><td colspan="8" class="muted">No sessions logged yet.</td></tr>';
-  const stiffLabel = plan === 'shoulder' ? 'Shoulder Soreness / Instability' : 'Morning Stiffness';
+  const stiffLabel = plan === 'shoulder' ? 'Shoulder Soreness / Instability' : plan === 'knee' ? 'Knee Stiffness / Swelling' : 'Morning Stiffness';
   const gripChart = plan === 'elbow' ? reportChartSvg(gripPts, 10, '#2e8b4e', 'Weekly Pain-Free Grip') : '';
   const gripCard = plan === 'elbow' ? `<div><span class="muted">Latest Grip</span><strong>${escapeHtml(lastGripDisplay)}</strong></div>` : '';
   const sideMeta = plan === 'elbow' ? ` · Side: ${escapeHtml(state.side || 'lateral')}` : '';
@@ -1393,7 +1709,7 @@ th { background: #f8fafc; }
 <table>
   <thead>
     <tr>
-      <th>Date</th><th>Light</th><th>${plan === 'shoulder' ? 'Score' : 'Stiffness'}</th><th>Grip</th><th>Stage</th><th>Outcome</th><th>Weights / Load</th><th>Notes</th>
+      <th>Date</th><th>Light</th><th>${plan === 'shoulder' || plan === 'knee' ? 'Score' : 'Stiffness'}</th><th>Grip</th><th>Stage</th><th>Outcome</th><th>Weights / Load</th><th>Notes</th>
     </tr>
   </thead>
   <tbody>${tableBody}</tbody>
@@ -1409,6 +1725,7 @@ if (typeof module !== 'undefined') {
     PHASES,
     THUMB_PHASES,
     SHOULDER_PHASES,
+    KNEE_PHASES,
     PLANS,
     PLAN_SOURCES,
     IMAGES,
