@@ -168,7 +168,7 @@ describe('exercises and todaysPlan', () => {
     const wallSit = todaysPlan(1, 'green', 'lateral', 'knee', { 'knee-quad-extension': 'wall-sit' }).find(e => e.id === 'knee-quad-extension');
     assert.equal(wallSit.variant, 'wall-sit');
     assert.equal(wallSit.mode, 'hold');
-    assert.equal(wallSit.img, undefined);
+    assert.equal(wallSit.img, 'knee-wall-sit.jpg');
     assert.equal(dose(wallSit), '4 × 30 s hold');
   });
 
