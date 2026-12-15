@@ -42,7 +42,7 @@
 [hidden] { display: none !important; }
 html, body { margin: 0; }
 body { background: var(--bg); color: var(--fg); font: 17px/1.5 var(--body); -webkit-tap-highlight-color: transparent; }
-main { max-width: 34rem; margin: 0 auto; padding-inline: 16px; padding-block: 16px 48px; display: grid; gap: 16px; }
+main { max-width: 34rem; margin: 0 auto; padding-inline: 16px; padding-block: 16px calc(48px + env(safe-area-inset-bottom)); display: grid; gap: 16px; }
 h1, h2, h3 { font-family: var(--display); font-weight: 800; line-height: 1.05; margin: 0; text-wrap: balance; letter-spacing: .01em; }
 h2 { font-size: 1.9rem; }
 h3 { font-size: 1.3rem; }
@@ -59,9 +59,9 @@ p { margin: 0; }
 .board-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
 .board h1 { font-size: 1.6rem; }
 .sets { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 6px; order: 1; }
-.set { border: 2px solid color-mix(in srgb, var(--court-ink) 45%, transparent); border-radius: 6px; padding: 6px 4px; text-align: center;
+.set { border: 2px solid color-mix(in srgb, var(--court-ink) 45%, transparent); border-radius: 6px; padding: 6px 2px; text-align: center;
   font: 800 1.5rem/1 var(--display); font-variant-numeric: tabular-nums; }
-.set small { display: block; font: 700 .55rem/1.2 var(--body); letter-spacing: .04em; text-transform: uppercase; opacity: .75; margin-top: 4px; }
+.set small { display: block; font: 700 .55rem/1.2 var(--body); letter-spacing: .02em; text-transform: uppercase; opacity: .75; margin-top: 4px; }
 .set.won { background: var(--court-ink); color: var(--court); border-color: var(--court-ink); }
 .set.now { border-color: var(--ball); color: var(--ball); }
 .games { display: flex; gap: 6px; align-items: center; }
@@ -70,6 +70,7 @@ p { margin: 0; }
 
 /* Layout */
 .workspace, .col-primary, .col-side { display: grid; gap: 16px; }
+.workspace > *, .col-primary > *, .col-side > *, .card > * { min-width: 0; }
 .ex-body, .ex-inputs { display: grid; gap: 14px; }
 .ex-instructions, .card-actions { display: grid; gap: 10px; }
 .ex-inputs:not(:has(> :not([hidden]))) { display: none; }
@@ -78,7 +79,8 @@ p { margin: 0; }
 .card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 20px 16px; display: grid; gap: 14px; }
 button, select, input[type="text"] { font: 700 1rem var(--body); border-radius: 10px; border: 2px solid var(--line); background: var(--surface); color: var(--fg); padding: 12px 14px; }
 button, select { cursor: pointer; min-height: 52px; }
-input[type="text"] { font-weight: 400; width: 100%; }
+select:not(.nav-select), input[type="text"] { width: 100%; max-width: 100%; }
+input[type="text"] { font-weight: 400; }
 button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid var(--ball); outline-offset: 2px; }
 button.primary { background: var(--fg); color: var(--bg); border-color: var(--fg); }
 button.small { min-height: 40px; padding: 8px 12px; font-size: .9rem; }
@@ -87,8 +89,7 @@ button.small { min-height: 40px; padding: 8px 12px; font-size: .9rem; }
 @media (hover: hover) {
   button:not(:disabled):hover { border-color: var(--muted); }
   button.primary:not(:disabled):hover { opacity: .9; }
-  .plans a:hover { background: color-mix(in srgb, var(--court-ink) 14%, transparent); }
-  .plans a[aria-current]:hover { background: var(--court-ink); }
+  .nav-select:hover, .board-bar .break:hover, .lang-btn:hover { background: color-mix(in srgb, var(--court-ink) 22%, transparent); }
 }
 
 /* Morning check */
@@ -141,7 +142,7 @@ input[type=range] { width: 100%; accent-color: var(--court); height: 36px; }
 /* History & Sources */
 .spark-row { display: grid; gap: 10px; }
 .history { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
-.history li { display: grid; grid-template-columns: 14px 5rem 1fr auto; gap: 10px; align-items: start; padding: 8px 0; border-top: 1px solid var(--line); font-size: .92rem; }
+.history li { display: grid; grid-template-columns: 12px 3.4rem minmax(0, 1fr) auto; gap: 8px; align-items: start; padding: 8px 0; border-top: 1px solid var(--line); font-size: .92rem; }
 .history .dot { width: 12px; height: 12px; border-radius: 50%; margin-top: 4px; }
 .dot.green { background: var(--green); } .dot.amber { background: var(--amber); } .dot.red { background: var(--red); }
 .history .when { font-variant-numeric: tabular-nums; color: var(--muted); }
@@ -154,7 +155,8 @@ input[type=range] { width: 100%; accent-color: var(--court); height: 36px; }
 .how ul { padding-left: 1.2rem; display: grid; gap: 6px; }
 .how .history { padding-left: 0; }
 .sources-list { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 10px; }
-.sources-list li { border-top: 1px solid var(--line); padding-top: 8px; font-size: .85rem; }
+.sources-list li { border-top: 1px solid var(--line); padding-top: 8px; font-size: .85rem; overflow-wrap: break-word; }
+.how li { overflow-wrap: break-word; }
 .sources-list a { color: var(--fg); font-weight: 600; text-decoration: underline; }
 .pmid { display: inline-block; font-size: .75rem; font-weight: 700; color: var(--muted); margin-left: 6px; }
 
@@ -163,12 +165,13 @@ input[type=range] { width: 100%; accent-color: var(--court); height: 36px; }
 :root:not([data-plan="thumb"]) .thumb-only,
 :root:not([data-plan="shoulder"]) .shoulder-only,
 :root:not([data-plan="knee"]) .knee-only { display: none !important; }
-.plans { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
-.plans a, .lang-switch button { color: inherit; text-decoration: none; font-weight: 700; font-size: .85rem; padding: 4px 14px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--court-ink) 40%, transparent); background: transparent; min-height: 30px; }
-.plans .break { margin-left: auto; border-style: dashed; }
-.plans a[aria-current], .lang-switch button[aria-pressed="true"] { background: var(--court-ink); color: var(--court); border-color: var(--court-ink); }
-.lang-switch { display: flex; gap: 4px; align-items: center; }
-.lang-switch button { padding: 4px 10px; font-size: .78rem; }
+.board-bar { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: nowrap; }
+.board-bar-right { display: flex; align-items: center; gap: 6px; flex: none; }
+.nav-select { width: auto; max-width: 100%; min-width: 0; min-height: 36px; padding: 4px 10px; font: 700 .85rem var(--body); border-radius: 999px; border: 1px solid color-mix(in srgb, var(--court-ink) 40%, transparent); background: color-mix(in srgb, var(--court-ink) 14%, transparent); color: var(--court-ink); }
+.nav-select option { background: var(--surface); color: var(--fg); }
+.board-bar .break, .lang-btn { color: inherit; text-decoration: none; font: 700 .82rem var(--body); padding: 5px 11px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--court-ink) 40%, transparent); background: transparent; min-height: 36px; display: inline-flex; align-items: center; white-space: nowrap; }
+.board-bar .break { border-style: dashed; }
+.lang-btn { min-width: 40px; justify-content: center; }
 @media (prefers-reduced-motion: no-preference) { .card { animation: in .2s ease-out; } @keyframes in { from { transform: translateY(6px); opacity: .6; } } }
 
 @media (min-width: 640px) {
@@ -179,8 +182,6 @@ input[type=range] { width: 100%; accent-color: var(--court); height: 36px; }
 @media (min-width: 900px) {
   main { max-width: 72rem; padding-inline: 32px; padding-block: 24px 64px; gap: 20px; }
   .board { padding: 20px 24px; gap: 16px; }
-  .board-nav { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
-  .board-nav .plans { flex: 1 1 auto; }
   .board-main { grid-template-columns: minmax(240px, 1fr) minmax(360px, 1.35fr); align-items: center; gap: 24px; }
   .board-summary { display: grid; gap: 10px; align-content: center; }
   .sets { order: 0; }
@@ -208,17 +209,16 @@ input[type=range] { width: 100%; accent-color: var(--court); height: 36px; }
 <body>
 <main>
   <section class="board" id="board-sec" aria-label="Progress">
-    <div class="board-nav">
-      <nav class="plans" id="plan-nav" aria-label="Plan">
-        <a href="./" data-for="elbow">Elbow</a>
-        <a href="?plan=thumb" data-for="thumb">Thumb</a>
-        <a href="?plan=shoulder" data-for="shoulder">Shoulder</a>
-        <a href="?plan=knee" data-for="knee">Knee</a>
+    <div class="board-bar">
+      <select id="plan-select" class="nav-select" aria-label="Plan">
+        <option value="elbow">Elbow</option>
+        <option value="thumb">Thumb</option>
+        <option value="shoulder">Shoulder</option>
+        <option value="knee">Knee</option>
+      </select>
+      <div class="board-bar-right">
         <a href="#stretch" class="break" id="btn-break">Stretch break</a>
-      </nav>
-      <div class="lang-switch" id="lang-switch" role="group" aria-label="Language">
-        <button type="button" data-lang="en">EN</button>
-        <button type="button" data-lang="es">ES</button>
+        <button type="button" class="lang-btn" id="btn-lang" aria-label="Language">EN</button>
       </div>
     </div>
     <div class="board-main">
@@ -456,17 +456,15 @@ function applyStaticLocale() {
   document.documentElement.dataset.plan = PLAN;
   document.title = UI.title;
   $('board-sec').setAttribute('aria-label', t(LANG, 'boardAria'));
-  $('plan-nav').setAttribute('aria-label', t(LANG, 'planNavAria'));
-  $('lang-switch').setAttribute('aria-label', t(LANG, 'langAria'));
-  document.querySelectorAll('#lang-switch button[data-lang]').forEach(b => {
-    b.setAttribute('aria-pressed', String(b.dataset.lang === LANG));
-  });
-  for (const p of ['elbow', 'thumb', 'shoulder', 'knee']) {
-    const a = document.querySelector(`.plans [data-for="${p}"]`);
-    a.textContent = L.plans[p].navLabel;
-    if (p === PLAN) a.setAttribute('aria-current', 'page');
-    else a.removeAttribute('aria-current');
-  }
+  const planSel = $('plan-select');
+  planSel.setAttribute('aria-label', t(LANG, 'planNavAria'));
+  for (const opt of planSel.options) opt.textContent = L.plans[opt.value].navLabel;
+  planSel.value = PLAN;
+  const langBtn = $('btn-lang');
+  langBtn.textContent = LANG.toUpperCase();
+  const langTitle = LANG === 'es' ? 'Switch to English' : 'Cambiar a español';
+  langBtn.setAttribute('aria-label', langTitle);
+  langBtn.title = langTitle;
   $('app-title').textContent = UI.title;
   $('btn-break').textContent = UI.breakLabel;
   $('lbl-morning').textContent = t(LANG, 'morningCheck');
@@ -731,17 +729,17 @@ function showCheck() {
   show('v-check');
 }
 
-// Language toggle
-document.querySelectorAll('#lang-switch button[data-lang]').forEach(b => {
-  b.onclick = () => {
-    const next = b.dataset.lang;
-    if (!SUPPORTED_LOCALES.includes(next) || next === LANG) return;
-    LANG = next;
-    try { localStorage.setItem(LANG_KEY, LANG); } catch {}
-    applyStaticLocale();
-    render();
-  };
-});
+// Plan & language switchers
+$('plan-select').onchange = e => {
+  const next = e.target.value;
+  location.href = next === 'elbow' ? './' : `?plan=${encodeURIComponent(next)}`;
+};
+$('btn-lang').onclick = () => {
+  LANG = LANG === 'es' ? 'en' : 'es';
+  try { localStorage.setItem(LANG_KEY, LANG); } catch {}
+  applyStaticLocale();
+  render();
+};
 
 // Morning check
 $('stiff').addEventListener('input', e => $('stiff-out').textContent = e.target.value);

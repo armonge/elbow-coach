@@ -496,7 +496,7 @@ const I18N = {
     },
     pain: ['Bien (dolor 3/10 o menos)', 'Molesto, más de 3/10', 'Mucho peor (dolor agudo)'],
     lights: {
-      green: ['Verde: sesión completa', 'Tu {part} está listo para la dosis completa.'],
+      green: ['Verde: sesión completa', 'Todo listo para la dosis completa.'],
       amber: ['Ámbar: mantener ritmo', 'Una serie menos hoy. Mantiene tu progreso pero no cuenta como buen día.'],
       labels: { green: 'Verde', amber: 'Ámbar', red: 'Rojo' },
     },
