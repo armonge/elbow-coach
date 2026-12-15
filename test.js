@@ -20,6 +20,7 @@ const {
   buildReportHtml,
   GAMES_TO_WIN_SET,
 } = require('./logic.js');
+const { SUPPORTED_LOCALES, detectLocale, I18N, localizePhase, localizeExercise, localizeSource, getReportLocale } = require('./i18n.js');
 
 describe('trafficLight', () => {
   it('maps morning stiffness to green, amber, and red', () => {
@@ -362,5 +363,88 @@ describe('assets and index.html', () => {
     const html = fs.readFileSync(`${__dirname}/index.html`, 'utf8');
     for (const [, js] of html.matchAll(/<script>([\s\S]*?)<\/script>/g)) new Function(js);
     assert.match(html, /not medical advice/i);
+  });
+});
+
+describe('i18n (en + es)', () => {
+  it('detects browser locale with query and saved overrides and falls back to en', () => {
+    assert.deepEqual(SUPPORTED_LOCALES, ['en', 'es']);
+    assert.equal(detectLocale(['es-CO', 'en-US']), 'es');
+    assert.equal(detectLocale(['fr-FR', 'es-ES']), 'es');
+    assert.equal(detectLocale(['fr-FR', 'de-DE']), 'en');
+    assert.equal(detectLocale(['en-US'], 'es'), 'es');
+    assert.equal(detectLocale(['es-ES'], 'en', 'en'), 'en');
+    assert.equal(detectLocale(['en-US'], 'en', 'es'), 'es');
+  });
+
+  it('has complete Spanish translations for all UI keys, plans, phases, exercises, variants, kinds, and sources', () => {
+    for (const k of Object.keys(I18N.en.ui)) {
+      assert.ok(k in I18N.es.ui, `missing es ui key: ${k}`);
+    }
+    for (const k of Object.keys(I18N.en.kinds)) {
+      assert.ok(k in I18N.es.kinds, `missing es kind: ${k}`);
+    }
+    assert.equal(I18N.es.pain.length, 3);
+
+    for (const [plan, phases] of Object.entries(PLANS)) {
+      assert.ok(I18N.es.plans[plan], `missing es plan UI: ${plan}`);
+      assert.equal(I18N.es.phases[plan].length, phases.length, `phase count mismatch for ${plan}`);
+
+      for (const s of PLAN_SOURCES[plan]) {
+        const ls = localizeSource(s, 'es');
+        assert.notEqual(ls.summary, s.summary, `missing es summary for PMID ${s.pmid}`);
+      }
+
+      phases.forEach((ph, pi) => {
+        const lph = localizePhase(ph, plan, pi, 'es');
+        assert.ok(lph.name && lph.short && lph.goal, `incomplete es phase ${plan}[${pi}]`);
+
+        for (const rawEx of ph.exercises) {
+          const ex = exercises(pi, 'lateral', plan).find(x => x.id === rawEx.id);
+          const lex = localizeExercise(ex, plan, pi, 'lateral', 'es');
+          assert.notEqual(lex.name, ex.name, `missing es exercise name for ${plan}:${ex.id}@${pi}`);
+          assert.equal(lex.cues.length, ex.cues.length, `cue count mismatch for ${plan}:${ex.id}@${pi}`);
+          assert.equal(lex.kind, ex.kind, 'canonical kind must be preserved');
+
+          if (rawEx.medial) {
+            const mex = exercises(pi, 'medial', plan).find(x => x.id === rawEx.id);
+            const lmex = localizeExercise(mex, plan, pi, 'medial', 'es');
+            assert.notEqual(lmex.name, mex.name, `missing es medial name for ${plan}:${ex.id}@${pi}`);
+            assert.equal(lmex.cues.length, mex.cues.length, `medial cue count mismatch for ${plan}:${ex.id}@${pi}`);
+          }
+
+          for (const v of rawEx.variants || []) {
+            const vex = exercises(pi, 'lateral', plan, { [rawEx.id]: v.id }).find(x => x.id === rawEx.id);
+            const lvex = localizeExercise(vex, plan, pi, 'lateral', 'es');
+            const lvar = lvex.variants.find(x => x.id === v.id);
+            assert.notEqual(lvar.label, v.label, `missing es variant label for ${plan}:${rawEx.id}.${v.id}`);
+            assert.equal(lvex.cues.length, vex.cues.length, `variant cue count mismatch for ${plan}:${rawEx.id}.${v.id}`);
+          }
+        }
+      });
+    }
+  });
+
+  it('formats Spanish dose, timer steps (with down flag), and printable report', () => {
+    const tr = I18N.es.timer;
+    const tempo = { mode: 'tempo', sets: 2, reps: 2, tempo: [1, 4] };
+    assert.equal(dose(tempo, tr), '2 × 2 · ritmo 1 s subir / 4 s bajar');
+    const st = steps(tempo, tr);
+    assert.equal(st[0].label, 'Serie 1/2 · Rep 1/2 · Subir');
+    assert.equal(st[1].label, 'Serie 1/2 · Rep 1/2 · Bajar');
+    assert.equal(st[1].down, true);
+    assert.equal(st[4].label, 'Descanso');
+
+    const repHtml = buildReportHtml(
+      { phase: 0, games: 2, log: [{ date: '2026-12-15', light: 'green', stiffness: 2, phase: 0, results: [0, 0, 0, 0] }] },
+      'knee',
+      '2026-12-15',
+      getReportLocale('es', 'knee'),
+    );
+    assert.match(repHtml, /<html lang="es">/);
+    assert.match(repHtml, /Informe de progreso de rehabilitación — Rodilla/);
+    assert.match(repHtml, /Calma y cuádriceps/);
+    assert.match(repHtml, /Buen día/);
+    assert.match(repHtml, /no es consejo médico/i);
   });
 });

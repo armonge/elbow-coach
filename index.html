@@ -164,9 +164,11 @@ input[type=range] { width: 100%; accent-color: var(--court); height: 36px; }
 :root:not([data-plan="shoulder"]) .shoulder-only,
 :root:not([data-plan="knee"]) .knee-only { display: none !important; }
 .plans { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
-.plans a { color: inherit; text-decoration: none; font-weight: 700; font-size: .85rem; padding: 4px 14px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--court-ink) 40%, transparent); }
+.plans a, .lang-switch button { color: inherit; text-decoration: none; font-weight: 700; font-size: .85rem; padding: 4px 14px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--court-ink) 40%, transparent); background: transparent; min-height: 30px; }
 .plans .break { margin-left: auto; border-style: dashed; }
-.plans a[aria-current] { background: var(--court-ink); color: var(--court); }
+.plans a[aria-current], .lang-switch button[aria-pressed="true"] { background: var(--court-ink); color: var(--court); border-color: var(--court-ink); }
+.lang-switch { display: flex; gap: 4px; align-items: center; }
+.lang-switch button { padding: 4px 10px; font-size: .78rem; }
 @media (prefers-reduced-motion: no-preference) { .card { animation: in .2s ease-out; } @keyframes in { from { transform: translateY(6px); opacity: .6; } } }
 
 @media (min-width: 640px) {
@@ -178,7 +180,7 @@ input[type=range] { width: 100%; accent-color: var(--court); height: 36px; }
   main { max-width: 72rem; padding-inline: 32px; padding-block: 24px 64px; gap: 20px; }
   .board { padding: 20px 24px; gap: 16px; }
   .board-nav { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
-  .board-nav .plans { width: 100%; }
+  .board-nav .plans { flex: 1 1 auto; }
   .board-main { grid-template-columns: minmax(240px, 1fr) minmax(360px, 1.35fr); align-items: center; gap: 24px; }
   .board-summary { display: grid; gap: 10px; align-content: center; }
   .sets { order: 0; }
@@ -205,15 +207,19 @@ input[type=range] { width: 100%; accent-color: var(--court); height: 36px; }
 </head>
 <body>
 <main>
-  <section class="board" aria-label="Progress">
+  <section class="board" id="board-sec" aria-label="Progress">
     <div class="board-nav">
-      <nav class="plans" aria-label="Plan">
+      <nav class="plans" id="plan-nav" aria-label="Plan">
         <a href="./" data-for="elbow">Elbow</a>
         <a href="?plan=thumb" data-for="thumb">Thumb</a>
         <a href="?plan=shoulder" data-for="shoulder">Shoulder</a>
         <a href="?plan=knee" data-for="knee">Knee</a>
         <a href="#stretch" class="break" id="btn-break">Stretch break</a>
       </nav>
+      <div class="lang-switch" id="lang-switch" role="group" aria-label="Language">
+        <button type="button" data-lang="en">EN</button>
+        <button type="button" data-lang="es">ES</button>
+      </div>
     </div>
     <div class="board-main">
       <div class="board-summary">
@@ -234,26 +240,26 @@ input[type=range] { width: 100%; accent-color: var(--court); height: 36px; }
     <div class="col-primary">
       <!-- Morning check -->
       <section class="card" id="v-check" hidden>
-        <span class="label">Morning check</span>
+        <span class="label" id="lbl-morning">Morning check</span>
         <h2 id="check-q">How stiff is your elbow right now?</h2>
         <div class="stiff">
           <div class="stiff-value" id="stiff-out">2</div>
           <input type="range" id="stiff" min="0" max="10" step="1" value="2" aria-label="Stiffness from 0 to 10">
-          <div class="scale"><span>0 · none</span><span>5 · moderate</span><span>10 · worst</span></div>
+          <div class="scale"><span id="scale-none">0 · none</span><span id="scale-mod">5 · moderate</span><span id="scale-worst">10 · worst</span></div>
         </div>
         <div class="grip elbow-only" id="grip-wrap" hidden>
-          <label class="label" for="grip">Weekly grip check</label>
-          <p class="note">Arm straight, palm down. Squeeze a rolled towel until it starts to hurt. How strong was that compared with your good hand? 10 = just as strong. <span id="grip-last"></span></p>
+          <label class="label" id="lbl-grip" for="grip">Weekly grip check</label>
+          <p class="note"><span id="grip-note-text">Arm straight, palm down. Squeeze a rolled towel until it starts to hurt. How strong was that compared with your good hand? 10 = just as strong.</span> <span id="grip-last"></span></p>
           <select id="grip">
-            <option value="">Skip this week</option>
+            <option value="" id="grip-skip">Skip this week</option>
             <option>0</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option>
             <option>6</option><option>7</option><option>8</option><option>9</option><option>10</option>
           </select>
         </div>
-        <label class="label elbow-only" for="side">Where does it hurt?</label>
+        <label class="label elbow-only" id="lbl-side" for="side">Where does it hurt?</label>
         <select id="side" class="elbow-only">
-          <option value="lateral">Outer elbow (tennis elbow)</option>
-          <option value="medial">Inner elbow (golfer's elbow)</option>
+          <option value="lateral" id="side-lat">Outer elbow (tennis elbow)</option>
+          <option value="medial" id="side-med">Inner elbow (golfer's elbow)</option>
         </select>
         <button class="primary" id="btn-calibrate">Set today's load</button>
       </section>
@@ -280,18 +286,18 @@ input[type=range] { width: 100%; accent-color: var(--court); height: 36px; }
             <figcaption id="ex-credit"></figcaption>
           </figure>
           <div class="ex-instructions">
-            <span class="label">How to do it</span>
+            <span class="label" id="lbl-how-to">How to do it</span>
             <ol class="cues" id="ex-cues"></ol>
             <a class="more" id="ex-more" target="_blank" rel="noopener">Find demo videos on YouTube ↗</a>
           </div>
         </div>
         <div class="ex-inputs">
           <div id="load-wrap" hidden>
-            <label class="label" for="ex-weight">Weight / Resistance (optional)</label>
+            <label class="label" id="lbl-weight" for="ex-weight">Weight / Resistance (optional)</label>
             <input type="text" id="ex-weight" placeholder="e.g. 1.5 kg, red band, 1 L bottle">
           </div>
           <div id="note-wrap" hidden>
-            <label class="label" for="ex-note">Session note (optional)</label>
+            <label class="label" id="lbl-note" for="ex-note">Session note (optional)</label>
             <input type="text" id="ex-note" placeholder="e.g. felt tight after cycling yesterday">
           </div>
         </div>
@@ -314,11 +320,11 @@ input[type=range] { width: 100%; accent-color: var(--court); height: 36px; }
 
       <!-- Done -->
       <section class="card" id="v-done" hidden>
-        <span class="label">Today</span>
+        <span class="label" id="lbl-today">Today</span>
         <h2 id="done-title"></h2>
         <p id="done-text"></p>
         <p class="note" id="done-meta" hidden></p>
-        <p class="note">The next morning check opens tomorrow.</p>
+        <p class="note" id="lbl-next-morning">The next morning check opens tomorrow.</p>
         <button class="small" id="btn-redo-day">Redo today from scratch</button>
         <div class="row" id="redo-confirm" hidden>
           <button class="small" id="btn-redo-yes">Yes, delete today's session</button>
@@ -329,23 +335,23 @@ input[type=range] { width: 100%; accent-color: var(--court); height: 36px; }
 
     <aside class="col-side">
       <details class="card how">
-        <summary>How the scoring works</summary>
-        <p>Each finished session counts as one of these:</p>
-        <ul>
+        <summary id="scoring-sum">How the scoring works</summary>
+        <p id="scoring-intro">Each finished session counts as one of these:</p>
+        <ul id="scoring-bullets">
           <li><strong>Good day:</strong> a green day where every exercise was fine (pain 3/10 or less).</li>
           <li><strong>Held steady:</strong> an amber or red day, or one exercise was sore, above 3/10. Counts neither way.</li>
           <li><strong>Flare-up:</strong> any exercise was much worse (sharp pain). You lose one good day, and the most you can do tomorrow is amber.</li>
         </ul>
-        <p class="elbow-only">Collect 6 good days to go to the next stage. There are 5 stages, from calming the tendon to full activity. Held-steady days are fine. You add load only when your elbow handles the current load well.</p>
-        <p class="thumb-only">Collect 6 good days to go to the next stage. There are 5 stages, from calming the tendons at the base of the thumb (de Quervain's tenosynovitis) to rebuilding strength for daily lifting and gripping. Held-steady days are fine. You add load only when your thumb handles the current load well. That's at least 30 sessions, because tendons adapt slowly. Continue the strength work 2–3 times a week after you finish.</p>
-        <p class="shoulder-only">Collect 6 good days to go to the next stage. There are 4 stages, from scapular control and humeral head centration to overhead proofing (at least 24 sessions). Held-steady days are fine. Progress load only when the shoulder stays centered and symptom-free. Keep doing rotator cuff and scapular strength work 2–3 times a week long-term.</p>
-        <p class="knee-only">Collect 6 good days to go to the next stage. There are 4 stages, from settling joint irritation and waking up the quadriceps to single-leg alignment and stair proofing (at least 24 sessions). Held-steady days are fine. Add load only when your knee handles the current work without extra stiffness or swelling the next morning. Keep doing thigh and hip strength work 2–3 times a week long-term.</p>
-        <p class="elbow-only">That's at least 30 sessions. Tendons adapt slowly. Some people recover in a few months. For many people, recovery takes more than a year, and the pain often returns. Keep doing strength work after you finish. The weekly grip check shows progress before the pain stops fully.</p>
+        <p class="elbow-only" id="scoring-elbow-note">Collect 6 good days to go to the next stage. There are 5 stages, from calming the tendon to full activity. Held-steady days are fine. You add load only when your elbow handles the current load well.</p>
+        <p class="thumb-only" id="scoring-thumb-note">Collect 6 good days to go to the next stage. There are 5 stages, from calming the tendons at the base of the thumb (de Quervain's tenosynovitis) to rebuilding strength for daily lifting and gripping. Held-steady days are fine. You add load only when your thumb handles the current load well. That's at least 30 sessions, because tendons adapt slowly. Continue the strength work 2–3 times a week after you finish.</p>
+        <p class="shoulder-only" id="scoring-shoulder-note">Collect 6 good days to go to the next stage. There are 4 stages, from scapular control and humeral head centration to overhead proofing (at least 24 sessions). Held-steady days are fine. Progress load only when the shoulder stays centered and symptom-free. Keep doing rotator cuff and scapular strength work 2–3 times a week long-term.</p>
+        <p class="knee-only" id="scoring-knee-note">Collect 6 good days to go to the next stage. There are 4 stages, from settling joint irritation and waking up the quadriceps to single-leg alignment and stair proofing (at least 24 sessions). Held-steady days are fine. Add load only when your knee handles the current work without extra stiffness or swelling the next morning. Keep doing thigh and hip strength work 2–3 times a week long-term.</p>
+        <p class="elbow-only" id="scoring-elbow-extra">That's at least 30 sessions. Tendons adapt slowly. Some people recover in a few months. For many people, recovery takes more than a year, and the pain often returns. Keep doing strength work after you finish. The weekly grip check shows progress before the pain stops fully.</p>
       </details>
 
       <details class="card how thumb-only">
-        <summary>Protecting the thumb day to day</summary>
-        <ul>
+        <summary id="protect-thumb-sum">Protecting the thumb day to day</summary>
+        <ul id="protect-thumb-list">
           <li><strong>After a corticosteroid shot:</strong> pain often fades within days, but the tendons stay vulnerable for 2–4 weeks. Stick to unloaded <em>Glide break</em> only for the first 2 weeks before starting resistance exercises, and don't jump back into full repetitive work shifts or heavy lifting just because it doesn't hurt.</li>
           <li><strong>Thumb spica splint &amp; stiffness:</strong> a splint rests the tendons during flares or right after a shot, but wearing it 24/7 makes the joint stiff. Once your clinician clears you, take it off for gentle glides and wean off it gradually over 1–2 weeks (keep it for heavy or risky tasks first).</li>
           <li><strong>Dough &amp; repetitive kitchen work:</strong> press and stretch dough with flat palms, the heel of your hand or your knuckles instead of pinching and pushing the crust with your thumb. Keep your wrists straight when handling a peel, lift dough trays with both hands (palms up), and take brief shake-out pauses between batches.</li>
@@ -359,8 +365,8 @@ input[type=range] { width: 100%; accent-color: var(--court); height: 36px; }
       </details>
 
       <details class="card how elbow-only">
-        <summary>Protecting the elbow day to day</summary>
-        <ul>
+        <summary id="protect-elbow-sum">Protecting the elbow day to day</summary>
+        <ul id="protect-elbow-list">
           <li>Lift with the palm up, or with both hands, instead of palm down at arm's length.</li>
           <li>Use thicker handles and a looser grip on tools, rackets, mice and bags.</li>
           <li>Make short pauses during long gripping or typing.</li>
@@ -371,8 +377,8 @@ input[type=range] { width: 100%; accent-color: var(--court); height: 36px; }
       </details>
 
       <details class="card how shoulder-only">
-        <summary>Protecting the shoulder day to day</summary>
-        <ul>
+        <summary id="protect-shoulder-sum">Protecting the shoulder day to day</summary>
+        <ul id="protect-shoulder-list">
           <li><strong>Avoid passive capsule stretching:</strong> skip doorway stretches, aggressive cross-body pulls, and relaxed dead hangs — lax ligaments need active stability, not extra slack.</li>
           <li><strong>Don't test or "pop" the joint:</strong> avoid voluntarily subluxing the shoulder or letting it click into loose end ranges.</li>
           <li><strong>Set before you reach:</strong> gently glide the shoulder blade slightly up and back before reaching overhead, pulling doors, or carrying groceries.</li>
@@ -382,8 +388,8 @@ input[type=range] { width: 100%; accent-color: var(--court); height: 36px; }
       </details>
 
       <details class="card how knee-only">
-        <summary>Protecting the knee day to day</summary>
-        <ul>
+        <summary id="protect-knee-sum">Protecting the knee day to day</summary>
+        <ul id="protect-knee-list">
           <li><strong>Step-turn instead of pivoting:</strong> turn your whole body with small steps rather than planting your foot and twisting on a bent knee, which shears an irritated meniscus or ligament.</li>
           <li><strong>Respect deep bend early on:</strong> skip deep squats, sitting back on your heels, and kneeling on hard floors while the joint is sensitive; add a firm cushion to low chairs if standing up pinches.</li>
           <li><strong>Watch next-morning swelling:</strong> mild effort up to 3/10 during exercise is fine, as long as swelling and morning stiffness don't jump the next day. Elevate the leg or apply an ice pack wrapped in a thin towel (15 minutes) after flare-ups.</li>
@@ -392,14 +398,14 @@ input[type=range] { width: 100%; accent-color: var(--court); height: 36px; }
         </ul>
       </details>
 
-      <section class="card" aria-label="History">
+      <section class="card" id="history-sec" aria-label="History">
         <div class="spark-row" id="sparks"></div>
         <details class="how" id="history-details">
           <summary class="label" id="history-sum">History</summary>
           <ul class="history" id="history"></ul>
         </details>
         <div class="row"><button type="button" class="small" id="btn-report">Printable Physio Report ↗</button></div>
-        <div class="row elbow-only"><a class="more" href="reminder.ics" download>Add daily reminders to calendar (8:00 session, 13:00 and 18:00 stretch)</a></div>
+        <div class="row elbow-only"><a class="more" id="calendar-link" href="reminder.ics" download>Add daily reminders to calendar (8:00 session, 13:00 and 18:00 stretch)</a></div>
         <div class="row"><button class="small" id="btn-reset">Reset all progress</button></div>
         <div class="row" id="reset-confirm" hidden>
           <button class="small" id="btn-reset-yes">Yes, delete everything</button>
@@ -407,7 +413,7 @@ input[type=range] { width: 100%; accent-color: var(--court); height: 36px; }
         </div>
       </section>
 
-      <section class="card" aria-label="Evidence and sources">
+      <section class="card" id="sources-sec" aria-label="Evidence and sources">
         <details class="how" id="sources-details">
           <summary class="label" id="sources-sum">Evidence &amp; Clinical Sources</summary>
           <ul class="sources-list" id="sources-list"></ul>
@@ -416,80 +422,113 @@ input[type=range] { width: 100%; accent-color: var(--court); height: 36px; }
     </aside>
   </div>
 
-  <p class="note footer-note"><strong>Not medical advice.</strong> This is an educational self-management tool. It does not replace a doctor or physiotherapist. <span class="thumb-only">See a clinician if the pain is sharp, swollen or warm, wakes you at night, or does not improve after 4–6 weeks of splinting and gradual exercise. Also see a clinician if you have numbness, tingling, or a thumb that catches or locks, or if the pain started after a fall. If symptoms persist, ask a clinician about a custom thumb spica splint or other treatments (a corticosteroid injection can help stubborn cases, and minor release surgery is an option only if conservative care fails).</span><span class="elbow-only">See a clinician if the pain is sharp, comes at night or gets worse over weeks. Also see a clinician if you have numbness, tingling or neck pain. If you see no progress after some months, ask a clinician about other treatments, such as shockwave therapy. Cortisone shots do not help long term and can weaken the tendon. Surgery is rarely necessary. Clinicians consider it only after 6–12 months of other treatment with no improvement.</span><span class="shoulder-only">See a clinician if the shoulder dislocated after a fall or injury, has numbness or tingling down the arm, sudden severe weakness, or keeps slipping or catching despite steady rehab.</span><span class="knee-only">See a clinician urgently if the knee locks and cannot fully straighten, gives way repeatedly, swells rapidly or feels hot and red, cannot bear weight after an injury, or is accompanied by calf swelling, fever, or numbness.</span> Data stays in this browser.</p>
-  <p class="note footer-note"><a href="https://github.com/armonge/elbow-coach">Source on GitHub</a></p>
+  <p class="note footer-note" id="footer-disclaimer"><strong>Not medical advice.</strong> This is an educational self-management tool. It does not replace a doctor or physiotherapist. <span class="thumb-only">See a clinician if the pain is sharp, swollen or warm, wakes you at night, or does not improve after 4–6 weeks of splinting and gradual exercise. Also see a clinician if you have numbness, tingling, or a thumb that catches or locks, or if the pain started after a fall. If symptoms persist, ask a clinician about a custom thumb spica splint or other treatments (a corticosteroid injection can help stubborn cases, and minor release surgery is an option only if conservative care fails).</span><span class="elbow-only">See a clinician if the pain is sharp, comes at night or gets worse over weeks. Also see a clinician if you have numbness, tingling or neck pain. If you see no progress after some months, ask a clinician about other treatments, such as shockwave therapy. Cortisone shots do not help long term and can weaken the tendon. Surgery is rarely necessary. Clinicians consider it only after 6–12 months of other treatment with no improvement.</span><span class="shoulder-only">See a clinician if the shoulder dislocated after a fall or injury, has numbness or tingling down the arm, sudden severe weakness, or keeps slipping or catching despite steady rehab.</span><span class="knee-only">See a clinician urgently if the knee locks and cannot fully straighten, gives way repeatedly, swells rapidly or feels hot and red, cannot bear weight after an injury, or is accompanied by calf swelling, fever, or numbness.</span> Data stays in this browser.</p>
+  <p class="note footer-note"><a id="footer-source" href="https://github.com/armonge/elbow-coach">Source on GitHub</a></p>
 </main>
 
 <script src="logic.js"></script>
+<script src="i18n.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 // ?plan=thumb opens the thumb (de Quervain's) plan; ?plan=shoulder opens shoulder stability. Each keeps its own localStorage key.
-const rawPlan = new URLSearchParams(location.search).get('plan');
+const params = new URLSearchParams(location.search);
+const rawPlan = params.get('plan');
 const PLAN = PLANS[rawPlan] ? rawPlan : 'elbow';
 const PHASES_ = PLANS[PLAN];
 const KEY = `${PLAN}-coach-v1`;
+const LANG_KEY = 'coach-lang';
 
-const PLAN_UI = {
-  elbow: {
-    title: 'Elbow Coach',
-    part: 'elbow',
-    breakLabel: 'Stretch break',
-    checkQ: 'How stiff is your elbow right now?',
-    checkAria: 'Stiffness from 0 to 10',
-    painQ: 'How does the elbow feel after this?',
-    metricLabel: 'Morning Stiffness',
-    historyMetric: 'Stiffness',
-    ytQuery: 'elbow pain',
-    redCopy: ['Red: rest day', 'Only a gentle stretch today. Avoid painful gripping. Ice, an elbow strap or rigid tape can ease pain short term. Put ice on the elbow for 15–20 minutes, 3–4 times a day, wrapped in a thin towel.'],
-  },
-  thumb: {
-    title: 'Thumb Coach',
-    part: 'thumb',
-    breakLabel: 'Glide break',
-    checkQ: 'How stiff or sore is your thumb side right now?',
-    checkAria: 'Stiffness or soreness from 0 to 10',
-    painQ: 'How does the thumb side feel after this?',
-    metricLabel: 'Morning Stiffness',
-    historyMetric: 'Stiff / sore',
-    ytQuery: 'de Quervain thumb',
-    redCopy: ['Red: rest day', 'Only gentle thumb glides today. Avoid pinching and lifting with the wrist tilted toward the pinky. A thumb spica splint or an ice pack wrapped in a thin towel (10–15 minutes) can ease pain short term.'],
-  },
-  shoulder: {
-    title: 'Shoulder Coach',
-    part: 'shoulder',
-    breakLabel: 'Control break',
-    checkQ: 'How sore or unstable does your shoulder feel right now?',
-    checkAria: 'Soreness or instability from 0 to 10',
-    painQ: 'How does your shoulder feel after this?',
-    metricLabel: 'Shoulder Soreness',
-    historyMetric: 'Sore / unstable',
-    ytQuery: 'shoulder instability rotator cuff',
-    redCopy: ['Red: calm & center', 'Only gentle scapular setting today. Avoid capsule stretching and heavy overhead loads.'],
-  },
-  knee: {
-    title: 'Knee Coach',
-    part: 'knee',
-    breakLabel: 'Mobility break',
-    checkQ: 'How stiff, swollen, or sore does your knee feel right now?',
-    checkAria: 'Stiffness, swelling, or soreness from 0 to 10',
-    painQ: 'How does your knee feel after this?',
-    metricLabel: 'Knee Stiffness',
-    historyMetric: 'Stiff / sore',
-    ytQuery: 'knee meniscus ligament physical therapy',
-    redCopy: ['Red: calm & glide', 'Only gentle heel slides today. Avoid deep squats, kneeling, and twisting on a planted foot. Elevate the leg or use an ice pack wrapped in a thin towel for 15 minutes if swollen.'],
-  },
-};
-const UI = PLAN_UI[PLAN];
-const PART = UI.part;
+let savedLang = null;
+try { savedLang = localStorage.getItem(LANG_KEY); } catch {}
+const queryLang = params.get('lang');
+let LANG = detectLocale(navigator.languages || [navigator.language], savedLang, queryLang);
+if (SUPPORTED_LOCALES.includes(queryLang)) {
+  try { localStorage.setItem(LANG_KEY, LANG); } catch {}
+}
 
-document.documentElement.dataset.plan = PLAN;
-document.querySelector(`.plans [data-for="${PLAN}"]`).setAttribute('aria-current', 'page');
-document.title = UI.title;
-$('app-title').textContent = UI.title;
-$('btn-break').textContent = UI.breakLabel;
-$('check-q').textContent = UI.checkQ;
-$('stiff').setAttribute('aria-label', UI.checkAria);
-$('pain-q').textContent = UI.painQ;
+const uiPlan = () => (I18N[LANG]?.plans?.[PLAN] || I18N.en.plans[PLAN]);
+const loc = () => I18N[LANG] || I18N.en;
+
+function applyStaticLocale() {
+  const L = loc();
+  const UI = uiPlan();
+  document.documentElement.lang = LANG;
+  document.documentElement.dataset.plan = PLAN;
+  document.title = UI.title;
+  $('board-sec').setAttribute('aria-label', t(LANG, 'boardAria'));
+  $('plan-nav').setAttribute('aria-label', t(LANG, 'planNavAria'));
+  $('lang-switch').setAttribute('aria-label', t(LANG, 'langAria'));
+  document.querySelectorAll('#lang-switch button[data-lang]').forEach(b => {
+    b.setAttribute('aria-pressed', String(b.dataset.lang === LANG));
+  });
+  for (const p of ['elbow', 'thumb', 'shoulder', 'knee']) {
+    const a = document.querySelector(`.plans [data-for="${p}"]`);
+    a.textContent = L.plans[p].navLabel;
+    if (p === PLAN) a.setAttribute('aria-current', 'page');
+    else a.removeAttribute('aria-current');
+  }
+  $('app-title').textContent = UI.title;
+  $('btn-break').textContent = UI.breakLabel;
+  $('lbl-morning').textContent = t(LANG, 'morningCheck');
+  $('check-q').textContent = UI.checkQ;
+  $('stiff').setAttribute('aria-label', UI.checkAria);
+  $('scale-none').textContent = t(LANG, 'scaleNone');
+  $('scale-mod').textContent = t(LANG, 'scaleModerate');
+  $('scale-worst').textContent = t(LANG, 'scaleWorst');
+  $('lbl-grip').textContent = t(LANG, 'weeklyGripLabel');
+  $('grip-note-text').textContent = t(LANG, 'weeklyGripNote');
+  $('grip-skip').textContent = t(LANG, 'skipWeek');
+  $('lbl-side').textContent = t(LANG, 'sideLabel');
+  $('side-lat').textContent = t(LANG, 'sideLateral');
+  $('side-med').textContent = t(LANG, 'sideMedial');
+  $('btn-calibrate').textContent = t(LANG, 'calibrateBtn');
+  $('btn-recheck').textContent = t(LANG, 'redoCheck');
+  $('lbl-how-to').textContent = t(LANG, 'howToDoIt');
+  $('ex-more').textContent = t(LANG, 'findVideos');
+  $('lbl-weight').textContent = t(LANG, 'weightLabel');
+  $('ex-weight').placeholder = t(LANG, 'weightPlaceholder');
+  $('lbl-note').textContent = t(LANG, 'noteLabel');
+  $('ex-note').placeholder = t(LANG, 'notePlaceholder');
+  $('btn-done').textContent = t(LANG, 'imDone');
+  $('btn-plan').textContent = t(LANG, 'backToPlan');
+  $('pain-q').textContent = UI.painQ;
+  $('pain').querySelectorAll('button[data-p]').forEach((b, i) => { b.textContent = L.pain[i]; });
+  $('lbl-today').textContent = t(LANG, 'todayLabel');
+  $('lbl-next-morning').textContent = t(LANG, 'nextMorningNote');
+  $('btn-redo-day').textContent = t(LANG, 'redoDayBtn');
+  $('btn-redo-yes').textContent = t(LANG, 'redoDayYes');
+  $('btn-redo-no').textContent = t(LANG, 'redoDayNo');
+  $('scoring-sum').textContent = t(LANG, 'scoringSummary');
+  $('scoring-intro').textContent = t(LANG, 'scoringIntro');
+  $('scoring-bullets').innerHTML = L.ui.scoringBullets.map(item => `<li>${item}</li>`).join('');
+  $('scoring-elbow-note').textContent = L.plans.elbow.scoringNote;
+  $('scoring-thumb-note').textContent = L.plans.thumb.scoringNote;
+  $('scoring-shoulder-note').textContent = L.plans.shoulder.scoringNote;
+  $('scoring-knee-note').textContent = L.plans.knee.scoringNote;
+  $('scoring-elbow-extra').textContent = L.plans.elbow.scoringExtra;
+  $('protect-thumb-sum').textContent = L.plans.thumb.protectTitle;
+  $('protect-thumb-list').innerHTML = L.plans.thumb.protectItems.map(item => `<li>${item}</li>`).join('');
+  $('protect-elbow-sum').textContent = L.plans.elbow.protectTitle;
+  $('protect-elbow-list').innerHTML = L.plans.elbow.protectItems.map(item => `<li>${item}</li>`).join('');
+  $('protect-shoulder-sum').textContent = L.plans.shoulder.protectTitle;
+  $('protect-shoulder-list').innerHTML = L.plans.shoulder.protectItems.map(item => `<li>${item}</li>`).join('');
+  $('protect-knee-sum').textContent = L.plans.knee.protectTitle;
+  $('protect-knee-list').innerHTML = L.plans.knee.protectItems.map(item => `<li>${item}</li>`).join('');
+  $('history-sec').setAttribute('aria-label', t(LANG, 'historyAria'));
+  $('sources-sec').setAttribute('aria-label', t(LANG, 'sourcesAria'));
+  $('btn-report').textContent = t(LANG, 'reportBtn');
+  $('calendar-link').textContent = t(LANG, 'calendarLink');
+  $('btn-reset').textContent = t(LANG, 'resetBtn');
+  $('btn-reset-yes').textContent = t(LANG, 'resetYes');
+  $('btn-reset-no').textContent = t(LANG, 'resetNo');
+  $('footer-disclaimer').innerHTML = `<strong>${escapeHtml(t(LANG, 'notMedicalAdvice'))}</strong> ${escapeHtml(t(LANG, 'disclaimerIntro'))} `
+    + `<span class="thumb-only">${escapeHtml(L.plans.thumb.disclaimer)}</span>`
+    + `<span class="elbow-only">${escapeHtml(L.plans.elbow.disclaimer)}</span>`
+    + `<span class="shoulder-only">${escapeHtml(L.plans.shoulder.disclaimer)}</span>`
+    + `<span class="knee-only">${escapeHtml(L.plans.knee.disclaimer)}</span> `
+    + escapeHtml(t(LANG, 'dataStaysLocal'));
+  $('footer-source').textContent = t(LANG, 'sourceOnGithub');
+}
 
 const today = () => new Date().toLocaleDateString('sv'); // YYYY-MM-DD local
 
@@ -513,14 +552,19 @@ function show(id) {
 }
 
 function renderBoard() {
-  $('phase-name').textContent = PHASES_[state.phase].name;
-  $('sets').innerHTML = PHASES_.map((p, i) =>
-    `<div class="set ${i < state.phase ? 'won' : i === state.phase ? 'now' : ''}">${i + 1}<small>${p.short}</small></div>`).join('');
+  const curPhase = localizePhase(PHASES_[state.phase], PLAN, state.phase, LANG);
+  $('phase-name').textContent = curPhase.name;
+  $('sets').innerHTML = PHASES_.map((p, i) => {
+    const lp = localizePhase(p, PLAN, i, LANG);
+    return `<div class="set ${i < state.phase ? 'won' : i === state.phase ? 'now' : ''}">${i + 1}<small>${escapeHtml(lp.short)}</small></div>`;
+  }).join('');
   $('games').innerHTML = Array.from({ length: GAMES_TO_WIN_SET }, (_, i) =>
     `<span class="ball ${i < state.games ? 'on' : ''}"></span>`).join('');
-  $('games').setAttribute('aria-label', `${state.games} of ${GAMES_TO_WIN_SET} good days`);
+  $('games').setAttribute('aria-label', t(LANG, 'goodDaysAria', { g: state.games, total: GAMES_TO_WIN_SET }));
   const b = breaksToday();
-  $('board-sub').textContent = b ? `Good days · ${b} break${b === 1 ? '' : 's'} today` : 'Good days this stage';
+  $('board-sub').textContent = b
+    ? t(LANG, 'goodDaysWithBreaks', { n: b, s: b === 1 ? '' : 's' })
+    : t(LANG, 'goodDaysThisStage');
 }
 
 function sparklineSvg(points, maxVal, color, title) {
@@ -531,78 +575,98 @@ function sparklineSvg(points, maxVal, color, title) {
     const y = h - pad - (Math.max(0, Math.min(maxVal, v)) / maxVal) * (h - 2 * pad);
     return `${x.toFixed(1)},${y.toFixed(1)}`;
   }).join(' ');
-  return `<div><div class="label">${escapeHtml(title)} (last ${points.length})</div><svg viewBox="0 0 ${w} ${h}" width="100%" height="56"><polyline fill="none" stroke="${color}" stroke-width="2.5" points="${coords}"/></svg></div>`;
+  const label = t(LANG, 'sparkLast', { title, n: points.length });
+  return `<div><div class="label">${escapeHtml(label)}</div><svg viewBox="0 0 ${w} ${h}" width="100%" height="56"><polyline fill="none" stroke="${color}" stroke-width="2.5" points="${coords}"/></svg></div>`;
 }
 
 function renderHistory() {
+  const UI = uiPlan();
+  const L = loc();
   const stiffPts = state.log.slice(-20).map(e => e.stiffness);
   const gripPts = state.log.filter(e => e.grip != null).slice(-12).map(e => e.grip);
   $('sparks').innerHTML = sparklineSvg(stiffPts, 10, 'var(--court)', UI.metricLabel)
-    + (PLAN === 'elbow' ? sparklineSvg(gripPts, 10, 'var(--green)', 'Weekly Grip') : '');
+    + (PLAN === 'elbow' ? sparklineSvg(gripPts, 10, 'var(--green)', t(LANG, 'weeklyGripMetric')) : '');
 
   const rows = [...state.log].reverse();
-  $('history-sum').textContent = `History (${state.log.length} session${state.log.length === 1 ? '' : 's'})`;
+  const n = state.log.length;
+  $('history-sum').textContent = LANG === 'es'
+    ? t(LANG, 'historySummary', { n, ses: n === 1 ? 'sesión' : 'sesiones' })
+    : t(LANG, 'historySummary', { n, s: n === 1 ? '' : 's' });
   $('history').innerHTML = rows.length ? rows.map(e => {
     const worst = Math.max(...e.results);
-    const res = e.setWon ? 'Next stage' : worst === 2 ? 'Flare-up' : e.light === 'green' && worst === 0 ? 'Good day' : 'Held steady';
-    const lightName = e.light[0].toUpperCase() + e.light.slice(1);
+    const res = e.setWon ? L.outcomes.nextStage : worst === 2 ? L.outcomes.flare : e.light === 'green' && worst === 0 ? L.outcomes.goodDay : L.outcomes.heldSteady;
+    const lightName = L.lights.labels[e.light] || e.light[0].toUpperCase() + e.light.slice(1);
+    const dayTitle = t(LANG, 'dayTitle', { light: lightName });
     const wEntries = Object.entries(e.weights || {}).filter(([, v]) => v).map(([k, v]) => `${k}: ${v}`).join(' · ');
     const extra = [wEntries, e.notes].filter(Boolean).join(' — ');
-    return `<li><span class="dot ${e.light}" role="img" aria-label="${lightName} day" title="${lightName} day"></span><span class="when">${escapeHtml(e.date.slice(5))}</span><span>${UI.historyMetric} ${e.stiffness}${e.grip != null ? ` · Grip ${e.grip}/10` : ''} · ${escapeHtml(PHASES_[e.phase]?.name || '')}${extra ? `<span class="sub">${escapeHtml(extra)}</span>` : ''}</span><span class="res">${res}</span></li>`;
-  }).join('') : '<li class="empty" style="display:block">No sessions yet. Your first morning check starts the plan.</li>';
+    const phaseName = PHASES_[e.phase] ? localizePhase(PHASES_[e.phase], PLAN, e.phase, LANG).name : '';
+    const gripBit = e.grip != null ? ` · ${t(LANG, 'gripInline', { n: e.grip })}` : '';
+    return `<li><span class="dot ${e.light}" role="img" aria-label="${escapeHtml(dayTitle)}" title="${escapeHtml(dayTitle)}"></span><span class="when">${escapeHtml(e.date.slice(5))}</span><span>${escapeHtml(UI.historyMetric)} ${e.stiffness}${escapeHtml(gripBit)} · ${escapeHtml(phaseName)}${extra ? `<span class="sub">${escapeHtml(extra)}</span>` : ''}</span><span class="res">${escapeHtml(res)}</span></li>`;
+  }).join('') : `<li class="empty" style="display:block">${escapeHtml(t(LANG, 'historyEmpty'))}</li>`;
 }
 
 function renderSources() {
-  const sources = PLAN_SOURCES[PLAN] || [];
-  $('sources-sum').textContent = `Evidence & Clinical Sources (${sources.length})`;
+  const sources = (PLAN_SOURCES[PLAN] || []).map(s => localizeSource(s, LANG));
+  $('sources-sum').textContent = t(LANG, 'sourcesSummary', { n: sources.length });
   $('sources-list').innerHTML = sources.length
     ? sources.map(s =>
         `<li><a href="${escapeHtml(s.url)}" target="_blank" rel="noopener">${escapeHtml(s.citation)}</a>`
         + (s.pmid ? `<span class="pmid">PMID ${escapeHtml(s.pmid)}</span>` : '')
         + `<span class="sub">${escapeHtml(s.summary)}</span></li>`
       ).join('')
-    : '<li class="note">No sources listed for this plan yet.</li>';
+    : `<li class="note">${escapeHtml(t(LANG, 'sourcesEmpty'))}</li>`;
 }
 
-const LIGHTS = {
-  green: ['Green: full session', `Your ${PART} is ready for the full dose.`],
-  amber: ['Amber: hold steady', 'One set less today. It keeps your progress but doesn’t count as a good day.'],
-  red: UI.redCopy,
-};
+function lightCopy(light) {
+  const L = loc();
+  const UI = uiPlan();
+  if (light === 'red') return UI.redCopy;
+  if (light === 'amber') return L.lights.amber;
+  return [L.lights.green[0], L.lights.green[1].replaceAll('{part}', UI.part)];
+}
 
 function renderPlan() {
   const c = state.current;
+  const L = loc();
   $('lamp').className = `lamp ${c.light}`;
-  [$('light-title').textContent, $('light-text').textContent] = LIGHTS[c.light];
-  $('plan').innerHTML = c.plan.map(e => {
-    const picker = e.variants ? `<div class="variants" role="group" aria-label="${escapeHtml(e.name)} option">${e.variants.map(v =>
+  [$('light-title').textContent, $('light-text').textContent] = lightCopy(c.light);
+  $('plan').innerHTML = c.plan.map(raw => {
+    const e = localizeExercise(raw, PLAN, c.phase, state.side, LANG);
+    const picker = e.variants ? `<div class="variants" role="group" aria-label="${escapeHtml(t(LANG, 'variantAria', { name: e.name }))}">${e.variants.map(v =>
       `<button type="button" data-ex="${e.id}" data-var="${v.id}" aria-pressed="${v.id === e.variant}">${escapeHtml(v.label)}</button>`).join('')}</div>` : '';
     const thumb = e.img ? `<img class="plan-thumb" src="img/${e.img}" alt="">` : '';
-    return `<li><div class="plan-info"><span class="label">${e.kind}</span><strong>${escapeHtml(e.name)}</strong><div class="dose">${dose(e)}</div>${picker}</div>${thumb}</li>`;
+    return `<li><div class="plan-info"><span class="label">${escapeHtml(e.kindLabel)}</span><strong>${escapeHtml(e.name)}</strong><div class="dose">${escapeHtml(dose(e, L.timer))}</div>${picker}</div>${thumb}</li>`;
   }).join('');
-  $('btn-start').textContent = c.idx > 0 ? `Resume (exercise ${c.idx + 1} of ${c.plan.length})` : 'Start session';
+  $('btn-start').textContent = c.idx > 0
+    ? t(LANG, 'resumeSession', { idx: c.idx + 1, total: c.plan.length })
+    : t(LANG, 'startSession');
   show('v-plan');
 }
 
-function renderExercise(plan, idx) {
-  const ex = plan[idx];
+function renderExercise(plan, idx, phaseIdx = state.phase) {
+  const ex = localizeExercise(plan[idx], PLAN, phaseIdx, state.side, LANG);
+  const L = loc();
+  const UI = uiPlan();
   curEx = ex;
   stopTimer();
   seq = []; si = 0; // fresh timer for each exercise
   $('ex-progress').innerHTML = plan.map((_, i) => `<span class="${i < idx ? 'done' : ''}"></span>`).join('');
-  $('ex-kind').textContent = `${ex.kind} · ${idx + 1} of ${plan.length}`;
+  $('ex-kind').textContent = t(LANG, 'exKindMeta', { kind: ex.kindLabel, idx: idx + 1, total: plan.length });
   $('ex-name').textContent = ex.name;
-  $('ex-dose').textContent = dose(ex);
+  $('ex-dose').textContent = dose(ex, L.timer);
   $('ex-demo').hidden = !ex.img;
   if (ex.img) {
     Object.assign($('ex-img'), { src: `img/${ex.img}`, alt: ex.name });
     const c = IMAGES[ex.img];
     const a = (href, text) => (href ? `<a href="${href}" target="_blank" rel="noopener">${text}</a>` : text);
-    const parts = [`${a(c.src, `“${c.title}”`)} by ${a(c.byUrl, c.by)}`, c.license && a(c.licenseUrl, c.license), 'resized'];
+    const titlePart = `${a(c.src, `“${escapeHtml(c.title)}”`)}`;
+    const byPart = a(c.byUrl, escapeHtml(c.by));
+    const creditLine = LANG === 'es' ? `${titlePart} por ${byPart}` : `${titlePart} by ${byPart}`;
+    const parts = [creditLine, c.license && a(c.licenseUrl, c.license), t(LANG, 'creditResized')];
     $('ex-credit').innerHTML = parts.filter(Boolean).join(', ');
   }
-  $('ex-cues').innerHTML = ex.cues.map(t => `<li>${escapeHtml(t)}</li>`).join('');
-  const query = `${ex.name.replace(/\(.*\)/, '')} ${UI.ytQuery} exercise`;
+  $('ex-cues').innerHTML = ex.cues.map(item => `<li>${escapeHtml(item)}</li>`).join('');
+  const query = `${ex.name.replace(/\(.*\)/, '')} ${UI.ytQuery}`;
   $('ex-more').href = `https://www.youtube.com/results?search_query=${encodeURIComponent(query)}`;
 
   const showLoad = !stretchBreak() && !!ex.trackLoad;
@@ -614,10 +678,10 @@ function renderExercise(plan, idx) {
   $('note-wrap').hidden = !isLast;
   if (isLast) $('ex-note').value = state.current?.notes || '';
 
-  $('t-label').textContent = 'Timer is optional';
+  $('t-label').textContent = L.timer.optional;
   $('t-clock').textContent = '–';
   $('timer').className = 'timer';
-  $('t-toggle').textContent = 'Start timer';
+  $('t-toggle').textContent = L.timer.start;
   $('t-skip').hidden = true;
   $('ex-done-wrap').hidden = false;
   $('pain').hidden = true;
@@ -628,13 +692,15 @@ function renderExercise(plan, idx) {
 function renderDone() {
   const e = state.log[state.log.length - 1];
   const worst = Math.max(...e.results);
-  $('done-title').textContent = e.setWon ? `Stage complete! On to ${PHASES_[state.phase].name}.`
-    : worst === 2 ? 'Flare-up logged.'
-    : e.light === 'green' && worst === 0 ? 'Good day.' : 'Held steady.';
-  $('done-text').textContent = e.setWon ? PHASES_[state.phase].goal
-    : worst === 2 ? `You lose one good day, and the most you can do tomorrow is amber. Reduce the load and let the ${PART} settle.`
-    : e.light === 'green' && worst === 0 ? `${state.games} of ${GAMES_TO_WIN_SET} good days in this stage.`
-    : e.light === 'green' ? 'Something was sore above 3/10, so this one doesn\'t count as a good day. You lose no progress.' : 'Lighter days don\'t count as good days, but you lose no progress.';
+  const UI = uiPlan();
+  const curPhase = localizePhase(PHASES_[state.phase], PLAN, state.phase, LANG);
+  $('done-title').textContent = e.setWon ? t(LANG, 'stageCompleteTitle', { stage: curPhase.name })
+    : worst === 2 ? t(LANG, 'flareLoggedTitle')
+    : e.light === 'green' && worst === 0 ? t(LANG, 'goodDayTitle') : t(LANG, 'heldSteadyTitle');
+  $('done-text').textContent = e.setWon ? curPhase.goal
+    : worst === 2 ? t(LANG, 'flareLoggedText', { part: UI.part })
+    : e.light === 'green' && worst === 0 ? t(LANG, 'goodDayText', { g: state.games, total: GAMES_TO_WIN_SET })
+    : e.light === 'green' ? t(LANG, 'soreGreenText') : t(LANG, 'lighterDayText');
   const wStr = Object.entries(e.weights || {}).filter(([, v]) => v).map(([k, v]) => `${k}: ${v}`).join(' · ');
   const meta = [wStr, e.notes].filter(Boolean).join(' — ');
   $('done-meta').textContent = meta;
@@ -651,9 +717,9 @@ function render() {
   renderBoard();
   renderHistory();
   renderSources();
-  if (stretchBreak()) return renderExercise([exercises(state.phase, state.side, PLAN, state.choices)[0]], 0);
+  if (stretchBreak()) return renderExercise([exercises(state.phase, state.side, PLAN, state.choices)[0]], 0, state.phase);
   const last = state.log[state.log.length - 1];
-  if (state.current) state.current.started ? renderExercise(state.current.plan, state.current.idx) : renderPlan();
+  if (state.current) state.current.started ? renderExercise(state.current.plan, state.current.idx, state.current.phase) : renderPlan();
   else if (last && last.date === today()) renderDone();
   else showCheck();
 }
@@ -661,9 +727,21 @@ function render() {
 function showCheck() {
   $('grip-wrap').hidden = PLAN !== 'elbow' || !gripDue(state.log, today());
   const last = state.log.findLast(e => e.grip != null);
-  $('grip-last').textContent = last ? `Last time: ${last.grip}/10.` : '';
+  $('grip-last').textContent = last ? t(LANG, 'gripLast', { n: last.grip }) : '';
   show('v-check');
 }
+
+// Language toggle
+document.querySelectorAll('#lang-switch button[data-lang]').forEach(b => {
+  b.onclick = () => {
+    const next = b.dataset.lang;
+    if (!SUPPORTED_LOCALES.includes(next) || next === LANG) return;
+    LANG = next;
+    try { localStorage.setItem(LANG_KEY, LANG); } catch {}
+    applyStaticLocale();
+    render();
+  };
+});
 
 // Morning check
 $('stiff').addEventListener('input', e => $('stiff-out').textContent = e.target.value);
@@ -735,7 +813,7 @@ PAIN.forEach((label, p) => {
 
 // Printable Physio Report
 $('btn-report').onclick = () => {
-  const html = buildReportHtml(state, PLAN, today());
+  const html = buildReportHtml(state, PLAN, today(), getReportLocale(LANG, PLAN));
   const url = URL.createObjectURL(new Blob([html], { type: 'text/html;charset=utf-8' }));
   const win = window.open(url, '_blank', 'noopener');
   if (!win) {
@@ -763,11 +841,12 @@ function showStep() {
   const s = seq[si];
   $('t-label').textContent = s.label;
   $('t-clock').textContent = s.secs >= 60 ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}` : left;
-  $('timer').className = `timer${s.rest ? ' rest' : / Down$/.test(s.label) ? ' down' : ''}`;
+  $('timer').className = `timer${s.rest ? ' rest' : s.down ? ' down' : ''}`;
 }
 function nextStep() {
   si++;
-  if (si >= seq.length) { stopTimer(); beep(660, 500); $('t-label').textContent = 'Finished. Tap "I\'m done".'; $('t-clock').textContent = '✓'; $('t-skip').hidden = true; return; }
+  const tr = loc().timer;
+  if (si >= seq.length) { stopTimer(); beep(660, 500); $('t-label').textContent = tr.finished; $('t-clock').textContent = '✓'; $('t-skip').hidden = true; return; }
   left = seq[si].secs; beep(seq[si].rest ? 440 : 990, 180); showStep();
 }
 function tick() {
@@ -777,10 +856,11 @@ function tick() {
   showStep();
 }
 async function startTimer() {
-  if (!seq.length || si >= seq.length) { seq = steps(curEx); si = 0; left = seq[0].secs; beep(990, 180); }
+  const tr = loc().timer;
+  if (!seq.length || si >= seq.length) { seq = steps(curEx, tr); si = 0; left = seq[0].secs; beep(990, 180); }
   showStep();
   timer = setInterval(tick, 1000);
-  $('t-toggle').textContent = 'Pause';
+  $('t-toggle').textContent = tr.pause;
   $('t-skip').hidden = false;
   await keepAwake();
 }
@@ -792,7 +872,8 @@ async function keepAwake() {
 document.addEventListener('visibilitychange', () => { if (timer && document.visibilityState === 'visible') keepAwake(); });
 function stopTimer() {
   clearInterval(timer); timer = null;
-  $('t-toggle').textContent = seq.length && si < seq.length ? 'Resume' : 'Start timer';
+  const tr = loc().timer;
+  $('t-toggle').textContent = seq.length && si < seq.length ? tr.resume : tr.start;
   try { wakeLock?.release(); } catch {}
   wakeLock = null;
 }
@@ -813,6 +894,7 @@ $('btn-reset-yes').onclick = () => {
 // The stretch break opens in the top card, so jump up to it from the break link on the board.
 window.addEventListener('hashchange', () => { render(); scrollTo(0, 0); });
 if (window.matchMedia('(min-width: 900px)').matches) $('history-details').open = true;
+applyStaticLocale();
 render();
 </script>
 </body>

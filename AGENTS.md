@@ -5,6 +5,7 @@ Elbow Coach: a mobile-first web app for daily elbow pain (lateral epicondylitis)
 ## Files
 
 - `logic.js`: phases, exercises, clinical sources (`PLAN_SOURCES`), and the rules (`trafficLight`, `exercises`, `todaysPlan`, `finishSession`, `replay`, `latestWeights`, `steps`, `dose`, `buildReportHtml`). No DOM. Loaded as a classic `<script>` in the browser and via `require` in Node.
+- `i18n.js`: multi-locale dictionary and helpers (`SUPPORTED_LOCALES`, `detectLocale`, `I18N`, `t`, `localizePhase`, `localizeExercise`, `localizeSource`, `getReportLocale`) for `en` and `es` across all four plans and the printable physio report. Auto-detects browser language (`navigator.languages` / `?lang=` / `localStorage['coach-lang']`), falling back to `en`.
 - `index.html`: all UI, CSS and app code. Screens are `<section>`s toggled with `hidden` (`show(id)`), and `render()` redraws from `state`.
 - `test.js`: unit tests for `logic.js` and `index.html` using `node:test` and `node:assert/strict`.
 

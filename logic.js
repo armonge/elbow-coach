@@ -1615,27 +1615,40 @@ function latestWeights(log) {
 }
 
 // Timer steps for one exercise.
-function steps(ex) {
+function steps(ex, tr = {}) {
+  const setWord = tr.set || 'Set';
+  const repWord = tr.rep || 'Rep';
+  const upWord = tr.up || 'Up';
+  const downWord = tr.down || 'Down';
+  const holdWord = tr.hold || 'Hold';
+  const moveWord = tr.move || 'Move';
+  const actWord = tr.activity || 'Activity';
+  const restWord = tr.rest || 'Rest';
   const out = [];
   for (let set = 1; set <= ex.sets; set++) {
-    const tag = ex.sets > 1 ? `Set ${set}/${ex.sets} · ` : '';
-    if (ex.mode === 'hold') out.push({ label: `${tag}${ex.move ? 'Move' : 'Hold'}`, secs: ex.secs });
-    if (ex.mode === 'time') out.push({ label: 'Activity', secs: ex.mins * 60 });
+    const tag = ex.sets > 1 ? `${setWord} ${set}/${ex.sets} · ` : '';
+    if (ex.mode === 'hold') out.push({ label: `${tag}${ex.move ? moveWord : holdWord}`, secs: ex.secs });
+    if (ex.mode === 'time') out.push({ label: actWord, secs: ex.mins * 60 });
     if (ex.mode === 'tempo') {
       for (let r = 1; r <= ex.reps; r++) {
-        out.push({ label: `${tag}Rep ${r}/${ex.reps} · Up`, secs: ex.tempo[0] });
-        out.push({ label: `${tag}Rep ${r}/${ex.reps} · Down`, secs: ex.tempo[1] });
+        out.push({ label: `${tag}${repWord} ${r}/${ex.reps} · ${upWord}`, secs: ex.tempo[0] });
+        out.push({ label: `${tag}${repWord} ${r}/${ex.reps} · ${downWord}`, secs: ex.tempo[1], down: true });
       }
     }
-    if (set < ex.sets) out.push({ label: 'Rest', secs: ex.mode === 'tempo' ? 90 : 30, rest: true });
+    if (set < ex.sets) out.push({ label: restWord, secs: ex.mode === 'tempo' ? 90 : 30, rest: true });
   }
   return out;
 }
 
-function dose(ex) {
-  if (ex.mode === 'hold') return `${ex.sets} × ${ex.secs} s${ex.move ? '' : ' hold'}`;
-  if (ex.mode === 'time') return `${ex.mins} min`;
-  return `${ex.sets} × ${ex.reps} · tempo ${ex.tempo[0]} s up / ${ex.tempo[1]} s down`;
+function dose(ex, tr = {}) {
+  const holdUnit = tr.holdUnit || 'hold';
+  const minUnit = tr.minUnit || 'min';
+  const tempoWord = tr.tempoWord || 'tempo';
+  const upWord = tr.upWord || 'up';
+  const downWord = tr.downWord || 'down';
+  if (ex.mode === 'hold') return `${ex.sets} × ${ex.secs} s${ex.move ? '' : ` ${holdUnit}`}`;
+  if (ex.mode === 'time') return `${ex.mins} ${minUnit}`;
+  return `${ex.sets} × ${ex.reps} · ${tempoWord} ${ex.tempo[0]} s ${upWord} / ${ex.tempo[1]} s ${downWord}`;
 }
 
 function escapeHtml(value) {
@@ -1647,8 +1660,8 @@ function escapeHtml(value) {
     .replaceAll("'", '&#39;');
 }
 
-function reportChartSvg(points, maxVal, color, label) {
-  if (points.length < 2) return `<p class="muted">Not enough data points yet for ${escapeHtml(label)} chart.</p>`;
+function reportChartSvg(points, maxVal, color, label, notEnoughFmt = 'Not enough data points yet for {label} chart.') {
+  if (points.length < 2) return `<p class="muted">${escapeHtml(notEnoughFmt.replaceAll('{label}', label))}</p>`;
   const w = 560;
   const h = 140;
   const pad = 24;
@@ -1667,12 +1680,37 @@ function reportChartSvg(points, maxVal, color, label) {
   return `<svg viewBox="0 0 ${w} ${h}" width="100%" style="max-width:${w}px;height:auto" role="img" aria-label="${escLabel}"><line x1="${pad}" y1="${h - pad}" x2="${w - pad}" y2="${h - pad}" stroke="#cbd5e1" stroke-width="1"/><line x1="${pad}" y1="${pad}" x2="${w - pad}" y2="${pad}" stroke="#e2e8f0" stroke-dasharray="3,3" stroke-width="1"/><polyline fill="none" stroke="${color}" stroke-width="2.5" points="${poly}"/>${dots}<text x="${pad}" y="14" font-size="11" fill="#475569">${escLabel} (0–${maxVal})</text><text x="${pad}" y="${h - 6}" font-size="10" fill="#64748b">${startLbl}</text><text x="${w - pad}" y="${h - 6}" font-size="10" text-anchor="end" fill="#64748b">${endLbl}</text></svg>`;
 }
 
-function buildReportHtml(state, plan = 'elbow', todayIso = '') {
+function buildReportHtml(state, plan = 'elbow', todayIso = '', locale = null) {
   const phases = PLANS[plan] || PHASES;
   const log = state.log || [];
   const phase = state.phase || 0;
   const games = state.games || 0;
-  const planTitle = plan[0].toUpperCase() + plan.slice(1);
+  const lang = locale?.lang || 'en';
+  const r = locale?.report || {
+    titleFmt: '{plan} Rehab Progress Report',
+    printBtn: 'Print / Save PDF',
+    generated: 'Generated',
+    sideLabel: 'Side',
+    sides: { lateral: 'lateral', medial: 'medial' },
+    currentStage: 'Current Stage',
+    totalSessions: 'Total Sessions',
+    goodDays: 'Good Days',
+    flareUps: 'Flare-ups',
+    stageProgress: 'Stage Progress',
+    latestGrip: 'Latest Grip',
+    sessionHistory: 'Session History',
+    cols: { date: 'Date', light: 'Light', score: 'Score', stiffness: 'Stiffness', grip: 'Grip', stage: 'Stage', outcome: 'Outcome', weights: 'Weights / Load', notes: 'Notes' },
+    noSessions: 'No sessions logged yet.',
+    notEnoughData: 'Not enough data points yet for {label} chart.',
+    evidenceSources: 'Evidence Sources',
+    disclaimer: 'Educational self-management log — not medical advice.',
+    stiffLabels: { shoulder: 'Shoulder Soreness / Instability', knee: 'Knee Stiffness / Swelling', default: 'Morning Stiffness' },
+    gripChartLabel: 'Weekly Pain-Free Grip',
+  };
+  const lightLabels = locale?.lights || { green: 'Green', amber: 'Amber', red: 'Red' };
+  const outcomes = locale?.outcomes || { stageUp: 'Stage up', flare: 'Flare-up', goodDay: 'Good day', heldSteady: 'Held steady' };
+  const planTitle = locale?.planTitle || plan[0].toUpperCase() + plan.slice(1);
+  const reportTitle = r.titleFmt.replaceAll('{plan}', planTitle);
   const stiffPts = log.map(e => [e.date, Number(e.stiffness)]);
   const gripPts = log.filter(e => e.grip != null).map(e => [e.date, Number(e.grip)]);
   const greenDays = log.filter(e => e.light === 'green' && Math.max(...e.results) === 0).length;
@@ -1680,38 +1718,44 @@ function buildReportHtml(state, plan = 'elbow', todayIso = '') {
   const lastGripEntry = log.findLast(e => e.grip != null);
   const lastGripDisplay = lastGripEntry ? `${lastGripEntry.grip}/10` : '—';
 
+  const stageAt = idx => locale?.phases?.[idx]?.name || phases[idx]?.name || '';
+
   const rowsHtml = [...log]
     .reverse()
     .map(e => {
       const worst = Math.max(...e.results);
-      const outcome = e.setWon ? 'Stage up' : worst === 2 ? 'Flare-up' : e.light === 'green' && worst === 0 ? 'Good day' : 'Held steady';
+      const outcome = e.setWon ? outcomes.stageUp : worst === 2 ? outcomes.flare : e.light === 'green' && worst === 0 ? outcomes.goodDay : outcomes.heldSteady;
       const weightsStr = Object.entries(e.weights || {})
         .filter(([, v]) => v)
         .map(([k, v]) => `${k}: ${v}`)
         .join(', ');
       const gripCell = e.grip != null ? String(e.grip) : '—';
-      const lightLabel = e.light[0].toUpperCase() + e.light.slice(1);
-      const stageName = phases[e.phase]?.name || '';
+      const lightLabel = lightLabels[e.light] || e.light[0].toUpperCase() + e.light.slice(1);
+      const stageName = stageAt(e.phase);
       return `<tr><td>${escapeHtml(e.date)}</td><td>${escapeHtml(lightLabel)}</td><td>${escapeHtml(e.stiffness)}/10</td><td>${escapeHtml(gripCell)}</td><td>${escapeHtml(stageName)}</td><td>${escapeHtml(outcome)}</td><td>${escapeHtml(weightsStr || '—')}</td><td>${escapeHtml(e.notes || '—')}</td></tr>`;
     })
     .join('');
 
-  const tableBody = rowsHtml || '<tr><td colspan="8" class="muted">No sessions logged yet.</td></tr>';
-  const stiffLabel = plan === 'shoulder' ? 'Shoulder Soreness / Instability' : plan === 'knee' ? 'Knee Stiffness / Swelling' : 'Morning Stiffness';
-  const gripChart = plan === 'elbow' ? reportChartSvg(gripPts, 10, '#2e8b4e', 'Weekly Pain-Free Grip') : '';
-  const gripCard = plan === 'elbow' ? `<div><span class="muted">Latest Grip</span><strong>${escapeHtml(lastGripDisplay)}</strong></div>` : '';
-  const sideMeta = plan === 'elbow' ? ` · Side: ${escapeHtml(state.side || 'lateral')}` : '';
+  const tableBody = rowsHtml || `<tr><td colspan="8" class="muted">${escapeHtml(r.noSessions)}</td></tr>`;
+  const stiffLabel = plan === 'shoulder' ? r.stiffLabels.shoulder : plan === 'knee' ? r.stiffLabels.knee : r.stiffLabels.default;
+  const gripChart = plan === 'elbow' ? reportChartSvg(gripPts, 10, '#2e8b4e', r.gripChartLabel, r.notEnoughData) : '';
+  const gripCard = plan === 'elbow' ? `<div><span class="muted">${escapeHtml(r.latestGrip)}</span><strong>${escapeHtml(lastGripDisplay)}</strong></div>` : '';
+  const sideKey = state.side || 'lateral';
+  const sideMeta = plan === 'elbow' ? ` · ${escapeHtml(r.sideLabel)}: ${escapeHtml(r.sides?.[sideKey] || sideKey)}` : '';
   const sourcesHtml = (PLAN_SOURCES[plan] || [])
-    .map(s => `<li><a href="${escapeHtml(s.url)}" target="_blank" rel="noopener">${escapeHtml(s.citation)}</a> (PMID ${escapeHtml(s.pmid)}) — ${escapeHtml(s.summary)}</li>`)
+    .map(s => {
+      const summary = locale?.sources?.[s.pmid] || s.summary;
+      return `<li><a href="${escapeHtml(s.url)}" target="_blank" rel="noopener">${escapeHtml(s.citation)}</a> (PMID ${escapeHtml(s.pmid)}) — ${escapeHtml(summary)}</li>`;
+    })
     .join('');
-  const sourcesSection = sourcesHtml ? `<h2>Evidence Sources</h2><ul>${sourcesHtml}</ul>` : '';
+  const sourcesSection = sourcesHtml ? `<h2>${escapeHtml(r.evidenceSources)}</h2><ul>${sourcesHtml}</ul>` : '';
 
   return `<!doctype html>
-<html lang="en">
+<html lang="${escapeHtml(lang)}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${escapeHtml(planTitle)} Rehab Progress Report</title>
+<title>${escapeHtml(reportTitle)}</title>
 <style>
 body { font-family: system-ui, -apple-system, sans-serif; color: #172430; max-width: 900px; margin: 24px auto; padding: 0 16px; line-height: 1.5; }
 h1, h2 { color: #1d4f7a; margin-bottom: 6px; }
@@ -1728,31 +1772,31 @@ th { background: #f8fafc; }
 </style>
 </head>
 <body>
-<div class="actions"><button type="button" onclick="window.print()">Print / Save PDF</button></div>
-<h1>${escapeHtml(planTitle)} Rehab Progress Report</h1>
-<p class="muted">Generated ${escapeHtml(todayIso)}${sideMeta} · Current Stage: ${phase + 1}/${phases.length} (${escapeHtml(phases[phase].name)})</p>
+<div class="actions"><button type="button" onclick="window.print()">${escapeHtml(r.printBtn)}</button></div>
+<h1>${escapeHtml(reportTitle)}</h1>
+<p class="muted">${escapeHtml(r.generated)} ${escapeHtml(todayIso)}${sideMeta} · ${escapeHtml(r.currentStage)}: ${phase + 1}/${phases.length} (${escapeHtml(stageAt(phase))})</p>
 <div class="meta">
-  <div><span class="muted">Total Sessions</span><strong>${log.length}</strong></div>
-  <div><span class="muted">Good Days</span><strong>${greenDays}</strong></div>
-  <div><span class="muted">Flare-ups</span><strong>${flares}</strong></div>
-  <div><span class="muted">Stage Progress</span><strong>${games}/${GAMES_TO_WIN_SET}</strong></div>
+  <div><span class="muted">${escapeHtml(r.totalSessions)}</span><strong>${log.length}</strong></div>
+  <div><span class="muted">${escapeHtml(r.goodDays)}</span><strong>${greenDays}</strong></div>
+  <div><span class="muted">${escapeHtml(r.flareUps)}</span><strong>${flares}</strong></div>
+  <div><span class="muted">${escapeHtml(r.stageProgress)}</span><strong>${games}/${GAMES_TO_WIN_SET}</strong></div>
   ${gripCard}
 </div>
 <div class="charts">
-  ${reportChartSvg(stiffPts, 10, '#1d4f7a', stiffLabel)}
+  ${reportChartSvg(stiffPts, 10, '#1d4f7a', stiffLabel, r.notEnoughData)}
   ${gripChart}
 </div>
-<h2>Session History</h2>
+<h2>${escapeHtml(r.sessionHistory)}</h2>
 <table>
   <thead>
     <tr>
-      <th>Date</th><th>Light</th><th>${plan === 'shoulder' || plan === 'knee' ? 'Score' : 'Stiffness'}</th><th>Grip</th><th>Stage</th><th>Outcome</th><th>Weights / Load</th><th>Notes</th>
+      <th>${escapeHtml(r.cols.date)}</th><th>${escapeHtml(r.cols.light)}</th><th>${escapeHtml(plan === 'shoulder' || plan === 'knee' ? r.cols.score : r.cols.stiffness)}</th><th>${escapeHtml(r.cols.grip)}</th><th>${escapeHtml(r.cols.stage)}</th><th>${escapeHtml(r.cols.outcome)}</th><th>${escapeHtml(r.cols.weights)}</th><th>${escapeHtml(r.cols.notes)}</th>
     </tr>
   </thead>
   <tbody>${tableBody}</tbody>
 </table>
 ${sourcesSection}
-<p class="muted" style="margin-top:24px;font-size:0.8rem">Educational self-management log — not medical advice.</p>
+<p class="muted" style="margin-top:24px;font-size:0.8rem">${escapeHtml(r.disclaimer)}</p>
 </body>
 </html>`;
 }
