@@ -117,7 +117,8 @@ input[type=range] { width: 100%; accent-color: var(--court); height: 36px; }
 .progress span { flex: 1; height: 6px; border-radius: 3px; background: var(--line); }
 .progress span.done { background: var(--fg); }
 .demo { margin: 0; display: grid; gap: 4px; }
-.demo img { max-width: 100%; max-height: 260px; width: auto; height: auto; justify-self: center; border-radius: 12px; background: #fff; }
+.demo img, .demo video { max-width: 100%; max-height: 260px; width: auto; height: auto; justify-self: center; border-radius: 12px; background: #fff; }
+.mirror { transform: scaleX(-1); }
 .demo figcaption { color: var(--muted); font-size: .75rem; text-align: center; }
 .demo figcaption a { color: inherit; }
 .grip { display: grid; gap: 6px; }
@@ -256,6 +257,11 @@ input[type=range] { width: 100%; accent-color: var(--court); height: 36px; }
             <option>6</option><option>7</option><option>8</option><option>9</option><option>10</option>
           </select>
         </div>
+        <label class="label" id="arm-label" for="arm">Which arm?</label>
+        <select id="arm">
+          <option value="right" id="arm-right">Right arm</option>
+          <option value="left" id="arm-left">Left arm</option>
+        </select>
         <label class="label elbow-only" id="lbl-side" for="side">Where does it hurt?</label>
         <select id="side" class="elbow-only">
           <option value="lateral" id="side-lat">Outer elbow (tennis elbow)</option>
@@ -283,6 +289,11 @@ input[type=range] { width: 100%; accent-color: var(--court); height: 36px; }
         <div class="ex-body">
           <figure class="demo" id="ex-demo" hidden>
             <img id="ex-img" alt="">
+            <video id="ex-video" autoplay loop muted playsinline hidden></video>
+            <div class="variants" id="ex-arm-wrap" style="justify-content:center" hidden>
+              <button type="button" data-arm="left">Left arm</button>
+              <button type="button" data-arm="right">Right arm</button>
+            </div>
             <figcaption id="ex-credit"></figcaption>
           </figure>
           <div class="ex-instructions">
@@ -476,6 +487,12 @@ function applyStaticLocale() {
   $('lbl-grip').textContent = t(LANG, 'weeklyGripLabel');
   $('grip-note-text').textContent = t(LANG, 'weeklyGripNote');
   $('grip-skip').textContent = t(LANG, 'skipWeek');
+  const isLeg = PLAN === 'knee';
+  $('arm-label').textContent = t(LANG, isLeg ? 'whichLeg' : 'whichArm');
+  $('arm-right').textContent = t(LANG, isLeg ? 'rightLeg' : 'rightArm');
+  $('arm-left').textContent = t(LANG, isLeg ? 'leftLeg' : 'leftArm');
+  $('ex-arm-wrap').querySelector('button[data-arm="left"]').textContent = t(LANG, isLeg ? 'leftLeg' : 'leftArm');
+  $('ex-arm-wrap').querySelector('button[data-arm="right"]').textContent = t(LANG, isLeg ? 'rightLeg' : 'rightArm');
   $('lbl-side').textContent = t(LANG, 'sideLabel');
   $('side-lat').textContent = t(LANG, 'sideLateral');
   $('side-med').textContent = t(LANG, 'sideMedial');
@@ -623,6 +640,12 @@ function lightCopy(light) {
   return [L.lights.green[0], L.lights.green[1].replaceAll('{part}', UI.part)];
 }
 
+const isVideo = name => /\.(mp4|webm)$/i.test(name || '');
+function shouldMirror(img) {
+  const meta = img && IMAGES[img];
+  return !!(meta && meta.arm && meta.arm !== 'both' && meta.arm !== (state.arm || 'right'));
+}
+
 function renderPlan() {
   const c = state.current;
   const L = loc();
@@ -632,7 +655,9 @@ function renderPlan() {
     const e = localizeExercise(raw, PLAN, c.phase, state.side, LANG);
     const picker = e.variants ? `<div class="variants" role="group" aria-label="${escapeHtml(t(LANG, 'variantAria', { name: e.name }))}">${e.variants.map(v =>
       `<button type="button" data-ex="${e.id}" data-var="${v.id}" aria-pressed="${v.id === e.variant}">${escapeHtml(v.label)}</button>`).join('')}</div>` : '';
-    const thumb = e.img ? `<img class="plan-thumb" src="img/${e.img}" alt="">` : '';
+    const thumb = e.img ? (isVideo(e.img)
+      ? `<video class="plan-thumb${shouldMirror(e.img) ? ' mirror' : ''}" src="img/${e.img}" autoplay loop muted playsinline></video>`
+      : `<img class="plan-thumb${shouldMirror(e.img) ? ' mirror' : ''}" src="img/${e.img}" alt="">`) : '';
     return `<li><div class="plan-info"><span class="label">${escapeHtml(e.kindLabel)}</span><strong>${escapeHtml(e.name)}</strong><div class="dose">${escapeHtml(dose(e, L.timer))}</div>${picker}</div>${thumb}</li>`;
   }).join('');
   $('btn-start').textContent = c.idx > 0
@@ -653,15 +678,44 @@ function renderExercise(plan, idx, phaseIdx = state.phase) {
   $('ex-name').textContent = ex.name;
   $('ex-dose').textContent = dose(ex, L.timer);
   $('ex-demo').hidden = !ex.img;
+  const exImg = $('ex-img');
+  const exVid = $('ex-video');
   if (ex.img) {
-    Object.assign($('ex-img'), { src: `img/${ex.img}`, alt: ex.name });
+    const mirror = shouldMirror(ex.img);
+    if (isVideo(ex.img)) {
+      exImg.hidden = true;
+      exImg.removeAttribute('src');
+      exVid.hidden = false;
+      exVid.src = `img/${ex.img}`;
+      exVid.setAttribute('aria-label', ex.name);
+      exVid.classList.toggle('mirror', mirror);
+      exVid.play().catch(() => {});
+    } else {
+      exVid.pause();
+      exVid.removeAttribute('src');
+      exVid.hidden = true;
+      exImg.hidden = false;
+      Object.assign(exImg, { src: `img/${ex.img}`, alt: ex.name });
+      exImg.classList.toggle('mirror', mirror);
+    }
     const c = IMAGES[ex.img];
+    const showArmToggle = !!(c && c.arm && c.arm !== 'both');
+    $('ex-arm-wrap').hidden = !showArmToggle;
+    if (showArmToggle) {
+      const arm = state.arm || 'right';
+      $('ex-arm-wrap').querySelectorAll('button[data-arm]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.arm === arm)));
+    }
     const a = (href, text) => (href ? `<a href="${href}" target="_blank" rel="noopener">${text}</a>` : text);
     const titlePart = `${a(c.src, `“${escapeHtml(c.title)}”`)}`;
     const byPart = a(c.byUrl, escapeHtml(c.by));
     const creditLine = LANG === 'es' ? `${titlePart} por ${byPart}` : `${titlePart} by ${byPart}`;
     const parts = [creditLine, c.license && a(c.licenseUrl, c.license), t(LANG, 'creditResized')];
     $('ex-credit').innerHTML = parts.filter(Boolean).join(', ');
+  } else {
+    exVid.pause();
+    exVid.removeAttribute('src');
+    exVid.hidden = true;
+    $('ex-arm-wrap').hidden = true;
   }
   $('ex-cues').innerHTML = ex.cues.map(item => `<li>${escapeHtml(item)}</li>`).join('');
   const query = `${ex.name.replace(/\(.*\)/, '')} ${UI.ytQuery}`;
@@ -726,6 +780,7 @@ function showCheck() {
   $('grip-wrap').hidden = PLAN !== 'elbow' || !gripDue(state.log, today());
   const last = state.log.findLast(e => e.grip != null);
   $('grip-last').textContent = last ? t(LANG, 'gripLast', { n: last.grip }) : '';
+  $('arm').value = state.arm || 'right';
   show('v-check');
 }
 
@@ -743,6 +798,20 @@ $('btn-lang').onclick = () => {
 
 // Morning check
 $('stiff').addEventListener('input', e => $('stiff-out').textContent = e.target.value);
+$('arm').value = state.arm || 'right';
+$('arm').onchange = e => { state.arm = e.target.value; save(); };
+$('ex-arm-wrap').addEventListener('click', ev => {
+  const btn = ev.target.closest('button[data-arm]');
+  if (!btn) return;
+  state.arm = btn.dataset.arm;
+  if (curEx?.img) {
+    const mirror = shouldMirror(curEx.img);
+    $('ex-img').classList.toggle('mirror', mirror);
+    $('ex-video').classList.toggle('mirror', mirror);
+  }
+  $('ex-arm-wrap').querySelectorAll('button[data-arm]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.arm === state.arm)));
+  save();
+});
 $('side').value = state.side || 'lateral';
 $('side').onchange = e => { state.side = e.target.value; save(); };
 $('btn-calibrate').onclick = () => {

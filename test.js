@@ -137,7 +137,7 @@ describe('exercises and todaysPlan', () => {
     const wallPush = todaysPlan(2, 'green', 'lateral', 'shoulder', { 'closed-chain-stability': 'wall' }).find(e => e.id === 'closed-chain-stability');
     assert.equal(wallPush.variant, 'wall');
     assert.equal(wallPush.mode, 'tempo');
-    assert.equal(wallPush.img, 'shoulder-pushup-plus.jpg');
+    assert.equal(wallPush.img, 'shoulder-pushup-plus.mp4');
 
     const wallBall = todaysPlan(2, 'green', 'lateral', 'shoulder', { 'closed-chain-stability': 'ball' }).find(e => e.id === 'closed-chain-stability');
     assert.equal(wallBall.variant, 'ball');
@@ -339,6 +339,7 @@ describe('assets and index.html', () => {
       used.add(img);
       assert.ok(fs.existsSync(`${__dirname}/img/${img}`), `missing file: img/${img}`);
       assert.ok(IMAGES[img], `missing IMAGES credit: ${img}`);
+      assert.ok(['left', 'right', 'both'].includes(IMAGES[img].arm), `missing/invalid arm tag: ${img}`);
     };
     for (const [plan, phases] of Object.entries(PLANS)) {
       const sides = plan === 'elbow' ? ['lateral', 'medial'] : ['lateral'];
@@ -355,7 +356,7 @@ describe('assets and index.html', () => {
       }
     }
     for (const img of Object.keys(IMAGES)) assert.ok(used.has(img), `unused IMAGES credit: ${img}`);
-    const files = fs.readdirSync(`${__dirname}/img`).filter(f => /\.(jpg|jpeg|png|webp)$/i.test(f));
+    const files = fs.readdirSync(`${__dirname}/img`).filter(f => /\.(jpg|jpeg|png|webp|mp4|webm)$/i.test(f));
     for (const f of files) assert.ok(IMAGES[f], `uncredited image file in img/: ${f}`);
   });
 
