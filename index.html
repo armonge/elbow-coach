@@ -107,6 +107,8 @@ input[type=range] { width: 100%; accent-color: var(--court); height: 36px; }
 .plan li > * { min-width: 0; }
 .plan-info { display: grid; gap: 2px; }
 .plan-thumb { width: 68px; height: 68px; object-fit: contain; border-radius: 8px; background: #fff; border: 1px solid var(--line); padding: 2px; }
+.plan-thumb-btn { padding: 0; border: 0; background: transparent; min-height: 0; cursor: zoom-in; border-radius: 8px; line-height: 0; }
+.plan-thumb-btn:hover .plan-thumb, .plan-thumb-btn:focus-visible .plan-thumb { border-color: var(--court); }
 .variants { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
 .variants button { min-height: 34px; padding: 4px 10px; font-size: .82rem; border-radius: 999px; border-width: 1.5px; }
 .variants button[aria-pressed="true"] { background: var(--fg); color: var(--bg); border-color: var(--fg); }
@@ -117,10 +119,21 @@ input[type=range] { width: 100%; accent-color: var(--court); height: 36px; }
 .progress span { flex: 1; height: 6px; border-radius: 3px; background: var(--line); }
 .progress span.done { background: var(--fg); }
 .demo { margin: 0; display: grid; gap: 4px; }
-.demo img, .demo video { max-width: 100%; max-height: 260px; width: auto; height: auto; justify-self: center; border-radius: 12px; background: #fff; }
+.demo img, .demo video { max-width: 100%; max-height: 260px; width: auto; height: auto; justify-self: center; border-radius: 12px; background: #fff; cursor: zoom-in; }
 .mirror { transform: scaleX(-1); }
 .demo figcaption { color: var(--muted); font-size: .75rem; text-align: center; }
 .demo figcaption a { color: inherit; }
+
+/* Lightbox */
+dialog.lightbox { padding: 0; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); color: var(--fg); max-width: min(94vw, 760px); max-height: 92dvh; width: fit-content; margin: auto; box-shadow: 0 20px 50px rgba(0, 0, 0, .35); }
+dialog.lightbox[open] { display: grid; }
+dialog.lightbox::backdrop { background: rgba(0, 0, 0, .72); backdrop-filter: blur(2px); }
+.lightbox-inner { padding: 14px 16px 16px; display: grid; gap: 10px; }
+.lightbox-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+#lb-close { min-height: 36px; min-width: 36px; padding: 0; font-size: 1.3rem; line-height: 1; border-radius: 999px; flex: none; }
+.lightbox img, .lightbox video { max-width: min(86vw, 720px); max-height: 72dvh; width: auto; height: auto; object-fit: contain; justify-self: center; border-radius: 10px; background: #fff; }
+.lb-credit { color: var(--muted); font-size: .78rem; text-align: center; }
+.lb-credit a { color: inherit; }
 .grip { display: grid; gap: 6px; }
 .grip p { margin: 0; }
 .cues { margin: 0; padding-left: 1.2rem; display: grid; gap: 4px; }
@@ -437,6 +450,18 @@ input[type=range] { width: 100%; accent-color: var(--court); height: 36px; }
   <p class="note footer-note"><a id="footer-source" href="https://github.com/armonge/elbow-coach">Source on GitHub</a></p>
 </main>
 
+<dialog class="lightbox" id="img-lightbox" aria-labelledby="lb-title">
+  <div class="lightbox-inner">
+    <div class="lightbox-head">
+      <h3 id="lb-title"></h3>
+      <button type="button" class="small" id="lb-close" aria-label="Close">×</button>
+    </div>
+    <img id="lb-img" alt="" hidden>
+    <video id="lb-video" autoplay loop muted playsinline hidden></video>
+    <figcaption class="lb-credit" id="lb-credit"></figcaption>
+  </div>
+</dialog>
+
 <script src="logic.js"></script>
 <script src="i18n.js"></script>
 <script>
@@ -498,6 +523,7 @@ function applyStaticLocale() {
   $('side-med').textContent = t(LANG, 'sideMedial');
   $('btn-calibrate').textContent = t(LANG, 'calibrateBtn');
   $('btn-recheck').textContent = t(LANG, 'redoCheck');
+  $('lb-close').setAttribute('aria-label', t(LANG, 'close'));
   $('lbl-how-to').textContent = t(LANG, 'howToDoIt');
   $('ex-more').textContent = t(LANG, 'findVideos');
   $('lbl-weight').textContent = t(LANG, 'weightLabel');
@@ -646,6 +672,45 @@ function shouldMirror(img) {
   return !!(meta && meta.arm && meta.arm !== 'both' && meta.arm !== (state.arm || 'right'));
 }
 
+function formatCredit(img) {
+  const c = img && IMAGES[img];
+  if (!c) return '';
+  const a = (href, text) => (href ? `<a href="${href}" target="_blank" rel="noopener">${text}</a>` : text);
+  const titlePart = `${a(c.src, `“${escapeHtml(c.title)}”`)}`;
+  const byPart = a(c.byUrl, escapeHtml(c.by));
+  const creditLine = LANG === 'es' ? `${titlePart} por ${byPart}` : `${titlePart} by ${byPart}`;
+  const parts = [creditLine, c.license && a(c.licenseUrl, c.license), t(LANG, 'creditResized')];
+  return parts.filter(Boolean).join(', ');
+}
+
+function openLightbox(img, title) {
+  const dlg = $('img-lightbox');
+  $('lb-title').textContent = title || '';
+  const mirror = shouldMirror(img);
+  const lbImg = $('lb-img');
+  const lbVid = $('lb-video');
+  if (isVideo(img)) {
+    lbImg.hidden = true;
+    lbImg.removeAttribute('src');
+    lbVid.hidden = false;
+    lbVid.src = `img/${img}`;
+    lbVid.setAttribute('aria-label', title || '');
+    lbVid.classList.toggle('mirror', mirror);
+    lbVid.play().catch(() => {});
+  } else {
+    lbVid.pause();
+    lbVid.removeAttribute('src');
+    lbVid.hidden = true;
+    lbImg.hidden = false;
+    Object.assign(lbImg, { src: `img/${img}`, alt: title || '' });
+    lbImg.classList.toggle('mirror', mirror);
+  }
+  const credit = formatCredit(img);
+  $('lb-credit').innerHTML = credit;
+  $('lb-credit').hidden = !credit;
+  dlg.showModal();
+}
+
 function renderPlan() {
   const c = state.current;
   const L = loc();
@@ -655,9 +720,10 @@ function renderPlan() {
     const e = localizeExercise(raw, PLAN, c.phase, state.side, LANG);
     const picker = e.variants ? `<div class="variants" role="group" aria-label="${escapeHtml(t(LANG, 'variantAria', { name: e.name }))}">${e.variants.map(v =>
       `<button type="button" data-ex="${e.id}" data-var="${v.id}" aria-pressed="${v.id === e.variant}">${escapeHtml(v.label)}</button>`).join('')}</div>` : '';
-    const thumb = e.img ? (isVideo(e.img)
+    const thumbMedia = e.img ? (isVideo(e.img)
       ? `<video class="plan-thumb${shouldMirror(e.img) ? ' mirror' : ''}" src="img/${e.img}" autoplay loop muted playsinline></video>`
       : `<img class="plan-thumb${shouldMirror(e.img) ? ' mirror' : ''}" src="img/${e.img}" alt="">`) : '';
+    const thumb = thumbMedia ? `<button type="button" class="plan-thumb-btn" data-zoom-img="${escapeHtml(e.img)}" data-zoom-title="${escapeHtml(e.name)}" aria-label="${escapeHtml(t(LANG, 'zoomImage', { name: e.name }))}">${thumbMedia}</button>` : '';
     return `<li><div class="plan-info"><span class="label">${escapeHtml(e.kindLabel)}</span><strong>${escapeHtml(e.name)}</strong><div class="dose">${escapeHtml(dose(e, L.timer))}</div>${picker}</div>${thumb}</li>`;
   }).join('');
   $('btn-start').textContent = c.idx > 0
@@ -705,12 +771,7 @@ function renderExercise(plan, idx, phaseIdx = state.phase) {
       const arm = state.arm || 'right';
       $('ex-arm-wrap').querySelectorAll('button[data-arm]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.arm === arm)));
     }
-    const a = (href, text) => (href ? `<a href="${href}" target="_blank" rel="noopener">${text}</a>` : text);
-    const titlePart = `${a(c.src, `“${escapeHtml(c.title)}”`)}`;
-    const byPart = a(c.byUrl, escapeHtml(c.by));
-    const creditLine = LANG === 'es' ? `${titlePart} por ${byPart}` : `${titlePart} by ${byPart}`;
-    const parts = [creditLine, c.license && a(c.licenseUrl, c.license), t(LANG, 'creditResized')];
-    $('ex-credit').innerHTML = parts.filter(Boolean).join(', ');
+    $('ex-credit').innerHTML = formatCredit(ex.img);
   } else {
     exVid.pause();
     exVid.removeAttribute('src');
@@ -822,12 +883,26 @@ $('btn-calibrate').onclick = () => {
   save(); render();
 };
 $('plan').addEventListener('click', ev => {
+  const zoom = ev.target.closest('button[data-zoom-img]');
+  if (zoom) {
+    openLightbox(zoom.dataset.zoomImg, zoom.dataset.zoomTitle);
+    return;
+  }
   const btn = ev.target.closest('button[data-ex]');
   if (!btn || !state.current) return;
   state.choices = { ...state.choices, [btn.dataset.ex]: btn.dataset.var };
   state.current.plan = todaysPlan(state.current.phase, state.current.light, state.side, PLAN, state.choices);
   save(); renderPlan();
 });
+$('lb-close').onclick = () => $('img-lightbox').close();
+$('img-lightbox').addEventListener('click', ev => { if (ev.target === $('img-lightbox')) $('img-lightbox').close(); });
+$('img-lightbox').addEventListener('close', () => {
+  const lbVid = $('lb-video');
+  lbVid.pause();
+  lbVid.removeAttribute('src');
+});
+$('ex-img').addEventListener('click', () => { if (curEx?.img) openLightbox(curEx.img, curEx.name); });
+$('ex-video').addEventListener('click', () => { if (curEx?.img) openLightbox(curEx.img, curEx.name); });
 $('btn-recheck').onclick = () => { state.current = null; save(); render(); };
 $('btn-start').onclick = () => { state.current.started = true; save(); render(); };
 $('btn-plan').onclick = () => { stopTimer(); state.current.started = false; save(); render(); };

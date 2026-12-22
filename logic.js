@@ -14,7 +14,7 @@ const IMAGES = {
   'finger-extensions.jpg': { ...BRUCE_BLAUS, title: 'Exercise Finger Extensions', src: 'https://commons.wikimedia.org/wiki/File:Exercise_Finger_Extensions.png', arm: 'right' },
   'wrist-extension.jpg': { title: 'Wrist Extension', by: 'Google Gemini (AI-generated)', arm: 'left' },
   'firm-grip-straight.jpg': { title: 'Firm Grip, Elbow Straight', by: 'Google Gemini (AI-generated)', arm: 'left' },
-  'firm-grip-straight-gripper.jpg': { title: 'Firm Grip, Elbow Straight (Hand Gripper)', by: 'Google Gemini (AI-generated)', arm: 'left' },
+  'firm-grip-straight-gripper.jpg': { title: 'Firm Grip, Elbow Straight (Hand Gripper)', by: 'Google Gemini (AI-generated)', arm: 'right' },
   'firm-grip-straight-hang.jpg': { title: 'Firm Grip, Elbow Straight (Jug Hang)', by: 'Google Gemini (AI-generated)', arm: 'both' },
   'isometric-extension.jpg': { title: 'Isometric Wrist Extension', by: 'Google Gemini (AI-generated)', arm: 'right' },
   'isometric-flexion.jpg': { title: 'Isometric Wrist Flexion', by: 'Google Gemini (AI-generated)', arm: 'right' },
